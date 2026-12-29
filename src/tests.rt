@@ -1,0 +1,10 @@
+use crate::{byte, tag, Parser};
+
+#[test]
+fn literal_prefixes() {
+    assert_eq!(byte(b'x').parse(b"xy"), Ok((b'x', 1)));
+    assert_eq!(byte(b'x').parse(b""), Err(0));
+    assert_eq!(tag(b"abc").parse(b"ab"), Err(2));
+    assert_eq!(tag(b"abc").parse(b"axc"), Err(1));
+    assert_eq!(tag(b"").parse(b""), Ok(((), 0)));
+}

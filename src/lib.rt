@@ -1,0 +1,17 @@
+//! Byte parsers report the length of the matched prefix or the first mismatch.
+#![dialect(Rust)]
+
+mod literal;
+pub use literal::{byte, tag, Byte, Tag};
+
+/// A reusable parser. Offsets are measured in bytes from the start of the input.
+pub trait Parser {
+    type Output;
+
+    /// Return the value and consumed length, or the offset of the mismatch.
+    /// The consumed length must never exceed the input length.
+    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize>;
+}
+
+#[cfg(test)]
+mod tests;

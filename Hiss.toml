@@ -1,0 +1,7 @@
+[package]
+name = "coil"
+version = "0.1.0"
+proved = false
+
+[dependencies]
+std = { toolchain = true }
