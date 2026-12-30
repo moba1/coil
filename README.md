@@ -1,19 +1,11 @@
 # coil
 
-Build parsers for binary data and UTF-8 text in Rattle.
+Coil is a parser combinator library for Rattle. Combine small parsers to
+read binary headers or UTF-8 text, then use the byte count to find the
+remaining input.
 
-## Quick start
-
-With [hiss and Rattle](CONTRIBUTING.md#development) installed, run
-`hiss new demo` beside the `coil` checkout. Add this line under
-`[dependencies]` in `demo/Hiss.toml`.
-
-```toml
-coil = { path = "../coil" }
-```
-
-Replace `demo/src/main.rt` with this example. It reads a command and leaves
-the filename for the caller.
+For example, this parser accepts `get` or `put` followed by a space and
+leaves the filename for the caller.
 
 ```rust
 #![dialect(Rust)]
@@ -30,8 +22,19 @@ fn main() {
 }
 ```
 
-Run `hiss run --unproved` from `demo/`. Both assertions should pass.
-Coil is experimental and builds without checked proofs.
+## Quick start
+
+With [hiss and Rattle](CONTRIBUTING.md#development) installed, run
+`hiss new demo` beside the `coil` checkout. Add this line under
+`[dependencies]` in `demo/Hiss.toml`.
+
+```toml
+coil = { path = "../coil" }
+```
+
+Copy the example into `demo/src/main.rt` and run `hiss run --unproved`
+from `demo/`. Both assertions should pass. Coil is experimental and
+builds without checked proofs.
 
 [User guide](docs/guide.md) · [Parser API](src/parser.rt) ·
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
