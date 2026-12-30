@@ -4,6 +4,7 @@
 
 ### Added
 
+- Released coil under your choice of the MIT or Apache 2.0 license.
 - Match binary data with `byte` and `bytes`, or UTF-8 text with `char` and
   `string`. Both `bytes` and `string` borrow the matched prefix from the input.
 - Compose parsers with `then`, `or`, `repeat` and `map`.

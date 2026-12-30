@@ -50,3 +50,8 @@ This build skips formal verification.
 [Examples](examples/README.md) · [User guide](docs/guide.md) ·
 [Parser API](src/parser.rt) ·
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## License
+
+You may use coil under either the [MIT License](LICENSE-MIT) or the
+[Apache License, Version 2.0](LICENSE-APACHE), at your option.
