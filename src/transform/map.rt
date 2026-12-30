@@ -17,9 +17,10 @@ mod tests {
     use crate::{bytes, Parser};
 
     #[test]
-    fn preserves_multibyte_offsets() {
-        let parser = bytes(b"abc").map(|_| 42u8);
-        assert_eq!(parser.parse(b"abcd"), Ok((42, 3)));
+    fn maps_only_the_matched_prefix() {
+        let parser = bytes(b"abc").or(bytes(b"xy")).map(|prefix| prefix.last().copied());
+        assert_eq!(parser.parse(b"abc!"), Ok((Some(b'c'), 3)));
+        assert_eq!(parser.parse(b"xy!!"), Ok((Some(b'y'), 2)));
         assert_eq!(parser.parse(b"ab"), Err(2));
     }
 }
