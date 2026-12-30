@@ -7,13 +7,13 @@ Failure returns a zero-based byte offset relative to the supplied slice.
 ```rust
 use coil::{byte, Parser};
 
-let sign = byte(b'+').or(byte(b'-')).map(|b| b == b'-');
-assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
+let flag = byte(0x00).or(byte(0x01)).map(|b| b == 0x01);
+assert_eq!(flag.parse(&[0x01, 0xff]), Ok((true, 1)));
 ```
 
 | Parser | Input | Output |
 | --- | --- | --- |
-| `byte(b'x')` | `&[u8]` | `u8` |
+| `byte(0xff)` | `&[u8]` | `u8` |
 | `bytes(&[0xff, 0x00, 0x80])` | `&[u8]` | `&[u8]` |
 | `char('猫')` | `&str` | `char` |
 | `string("日本")` | `&str` | `&str` |

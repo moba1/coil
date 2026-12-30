@@ -48,10 +48,10 @@ mod tests {
 
     #[test]
     fn mapped_alternatives() {
-        let sign = byte(b'+').or(byte(b'-')).map(|b| b == b'-');
-        assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
-        assert_eq!(sign.parse(b"+1"), Ok((false, 1)));
-        assert_eq!(sign.parse(b"1"), Err(0));
+        let flag = byte(0x00).or(byte(0x01)).map(|b| b == 0x01);
+        assert_eq!(flag.parse(&[0x01, 0xff]), Ok((true, 1)));
+        assert_eq!(flag.parse(&[0x00, 0xff]), Ok((false, 1)));
+        assert_eq!(flag.parse(&[0x02]), Err(0));
     }
 
     #[test]
@@ -116,8 +116,8 @@ mod tests {
 
     #[test]
     fn long_repetition() {
-        let input = [b'x'; 16384];
-        let (values, length) = byte(b'x').repeat(1).parse(&input).unwrap();
+        let input = [0xff; 16384];
+        let (values, length) = byte(0xff).repeat(1).parse(&input).unwrap();
         assert_eq!(length, input.len());
         assert_eq!(values.len(), length);
     }
