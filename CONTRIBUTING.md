@@ -29,6 +29,10 @@ Keep I/O outside parsing and prefer readable loops for input traversal.
 Document public behavior and edge cases. Reserve inline comments for
 algorithms whose reasoning is difficult to infer from the code.
 
+Keep each type definition next to its implementations, including test doubles.
+Put standalone constructors after the implementations and the test module
+last. Combinator methods stay on the `Parser` trait.
+
 Place unit tests in a test-only module at the end of the implementation.
 Import the subject through `super` and keep test doubles local. Test public
 API combinations in the test module at the end of `src/lib.rt`. Cover success,
