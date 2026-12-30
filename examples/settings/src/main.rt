@@ -1,0 +1,125 @@
+//! Parse a small sectioned configuration language with typed values.
+#![dialect(Rust)]
+
+use coil::{char, string, Parser};
+use expressions::evaluate;
+
+struct Name;
+
+impl<'i> Parser<&'i str> for Name {
+    type Output = &'i str;
+
+    fn parse(&self, input: &'i str) -> Result<(Self::Output, usize), usize> {
+        let end = input.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'_').count();
+        if end == 0 { return Err(0); }
+        Ok((&input[..end], end))
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Value<'a> {
+    Text(&'a str),
+    Flag(bool),
+    Number(i64),
+}
+
+impl<'a> Value<'a> {
+    fn read(input: &'a str) -> Result<Self, usize> {
+        if input.starts_with('"') {
+            let rest = &input[1..];
+            let end = rest.find('"').ok_or(input.len())?;
+            if end + 2 != input.len() { return Err(end + 2); }
+            return Ok(Value::Text(&rest[..end]));
+        }
+        let flag = string("true").or(string("false")).map(|s| s == "true");
+        if let Ok((value, used)) = flag.parse(input) {
+            if used != input.len() { return Err(used); }
+            return Ok(Value::Flag(value));
+        }
+        evaluate(input).map(|number| Value::Number(number))
+    }
+}
+
+struct Section<'a> {
+    name: &'a str,
+    fields: Vec<(&'a str, Value<'a>)>,
+}
+
+impl<'a> Section<'a> {
+    fn get(&self, key: &str) -> Option<&Value<'a>> {
+        for (name, value) in &self.fields {
+            if *name == key { return Some(value); }
+        }
+        None
+    }
+}
+
+#[derive(Debug, PartialEq)]
+struct Location {
+    line: usize,
+    byte: usize,
+}
+
+fn read_document(text: &str) -> Result<Vec<Section<'_>>, Location> {
+    let header = char('[').then(Name).then(char(']')).map(|((_, name), _)| name);
+    let assignment = Name.then(char('=')).map(|(key, _)| key);
+    let mut sections: Vec<Section<'_>> = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let at = |byte| Location { line: index + 1, byte };
+        if line.is_empty() || line.starts_with('#') { continue; }
+        if line.starts_with('[') {
+            let (name, used) = header.parse(line).map_err(at)?;
+            if used != line.len() { return Err(at(used)); }
+            if sections.iter().any(|section| section.name == name) { return Err(at(1)); }
+            sections.push(Section { name, fields: Vec::new() });
+        } else {
+            let section = sections.last_mut().ok_or(at(0))?;
+            let (key, used) = assignment.parse(line).map_err(at)?;
+            if section.get(key).is_some() { return Err(at(0)); }
+            let value = Value::read(&line[used..]).map_err(|offset| at(used + offset))?;
+            section.fields.push((key, value));
+        }
+    }
+    Ok(sections)
+}
+
+fn main() {
+    let input = "# local settings\n[server]\nname=\"東京\"\nport=8000+2*40\n\n[log]\nenabled=true\n";
+    let sections = read_document(input).unwrap();
+    assert_eq!(sections.len(), 2);
+    assert_eq!(sections[0].name, "server");
+    assert_eq!(sections[0].get("name"), Some(&Value::Text("東京")));
+    assert_eq!(sections[0].get("port"), Some(&Value::Number(8080)));
+    assert_eq!(sections[1].get("enabled"), Some(&Value::Flag(true)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{read_document, Location, Value};
+
+    /// Reuse `x` across two sections with CRLF endings to check key scope.
+    /// The quoted `"false"` must remain text alongside the Boolean `false`.
+    #[test]
+    fn keeps_fields_in_their_section() {
+        let sections = read_document("[a]\r\nx=\"false\"\r\n[b]\r\nx=false").unwrap();
+        assert_eq!(sections[0].get("x"), Some(&Value::Text("false")));
+        assert_eq!(sections[1].get("x"), Some(&Value::Flag(false)));
+    }
+
+    /// The slash in `n=3/0` follows three bytes. In `x="猫"!`, the trailing
+    /// punctuation follows seven bytes including both quotes and the three-byte scalar.
+    #[test]
+    fn locates_errors_in_values() {
+        assert_eq!(read_document("# title\n[a]\nn=3/0").err(), Some(Location { line: 3, byte: 3 }));
+        assert_eq!(read_document("[a]\nx=\"猫\"!").err(), Some(Location { line: 2, byte: 7 }));
+    }
+
+    /// A missing header, repeated names and trailing tokens each make one
+    /// otherwise valid document ambiguous or incomplete.
+    #[test]
+    fn rejects_invalid_structure() {
+        for input in ["x=1", "[a", "[a]\n[a]", "[a]\nx=1\nx=2", "[a]\nx=true!", "[a]\nx=\""] {
+            assert!(read_document(input).is_err());
+        }
+    }
+}

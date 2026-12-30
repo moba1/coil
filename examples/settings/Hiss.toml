@@ -1,0 +1,9 @@
+[package]
+name = "settings"
+version = "0.1.0"
+proved = false
+
+[dependencies]
+coil = { path = "../.." }
+expressions = { path = "../expressions" }
+std = { toolchain = true }
