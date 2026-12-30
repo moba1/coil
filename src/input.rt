@@ -1,0 +1,17 @@
+/// Immutable input whose positions are measured in bytes.
+pub trait Input: Copy {
+    /// Return the suffix at a valid byte boundary.
+    fn suffix(self, offset: usize) -> Self;
+}
+
+impl Input for &[u8] {
+    fn suffix(self, offset: usize) -> Self {
+        &self[offset..]
+    }
+}
+
+impl Input for &str {
+    fn suffix(self, offset: usize) -> Self {
+        &self[offset..]
+    }
+}

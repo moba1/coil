@@ -8,10 +8,10 @@ pub fn byte(expected: u8) -> Byte {
     Byte(expected)
 }
 
-impl Parser for Byte {
+impl<'i> Parser<&'i [u8]> for Byte {
     type Output = u8;
 
-    fn parse(&self, input: &[u8]) -> Result<(u8, usize), usize> {
+    fn parse(&self, input: &'i [u8]) -> Result<(u8, usize), usize> {
         if input.first() == Some(&self.0) { Ok((self.0, 1)) } else { Err(0) }
     }
 }

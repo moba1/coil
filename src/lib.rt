@@ -1,30 +1,32 @@
-//! Byte parsers report the length of the matched prefix or the first mismatch.
+//! Byte and UTF-8 parsers report the length of the matched prefix or the first mismatch.
 #![dialect(Rust)]
 
 mod control;
+mod input;
 mod primitive;
 mod transform;
 
 pub use control::{Or, Repeat, Then};
-pub use primitive::{byte, tag, Byte, Tag};
+pub use input::Input;
+pub use primitive::{byte, bytes, Byte, Bytes};
 pub use transform::Map;
 
 /// A reusable parser. Offsets are measured in bytes from the start of the input.
-pub trait Parser {
+pub trait Parser<I: Input> {
     type Output;
 
     /// Return the value and consumed length, or the offset of the mismatch.
-    /// The consumed length must never exceed the input length.
-    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize>;
+    /// The consumed length must be a valid boundary in the input.
+    fn parse(&self, input: I) -> Result<(Self::Output, usize), usize>;
 
     /// Parse in order and keep both values.
-    final fn then<P: Parser>(self, next: P) -> Then<Self, P> {
+    final fn then<P: Parser<I>>(self, next: P) -> Then<Self, P> {
         Then(self, next)
     }
 
     /// Try the second parser on the original input if the first fails.
     /// When both fail, report the furthest mismatch.
-    final fn or<P: Parser<Output = Self::Output>>(self, other: P) -> Or<Self, P> {
+    final fn or<P: Parser<I, Output = Self::Output>>(self, other: P) -> Or<Self, P> {
         Or(self, other)
     }
 

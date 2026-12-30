@@ -1,14 +1,14 @@
-use crate::Parser;
+use crate::{Input, Parser};
 
 /// Two parsers applied to consecutive prefixes.
 pub struct Then<A, B>(pub(crate) A, pub(crate) B);
 
-impl<A: Parser, B: Parser> Parser for Then<A, B> {
+impl<I: Input, A: Parser<I>, B: Parser<I>> Parser<I> for Then<A, B> {
     type Output = (A::Output, B::Output);
 
-    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize> {
+    fn parse(&self, input: I) -> Result<(Self::Output, usize), usize> {
         let (left, n) = self.0.parse(input)?;
-        match self.1.parse(&input[n..]) {
+        match self.1.parse(input.suffix(n)) {
             Ok((right, m)) => Ok(((left, right), n + m)),
             Err(at) => Err(n + at),
         }
@@ -17,12 +17,12 @@ impl<A: Parser, B: Parser> Parser for Then<A, B> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{byte, tag, Parser};
+    use crate::{byte, bytes, Parser};
 
     #[test]
     fn sequence_offsets() {
-        let pair = byte(b'a').then(tag(b"bc"));
-        assert_eq!(pair.parse(b"abc!"), Ok(((b'a', ()), 3)));
+        let pair = byte(b'a').then(bytes(b"bc"));
+        assert_eq!(pair.parse(b"abc!"), Ok(((b'a', &b"bc"[..]), 3)));
         assert_eq!(pair.parse(b"ab"), Err(2));
         assert_eq!(pair.parse(b"z"), Err(0));
     }

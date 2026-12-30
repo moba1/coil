@@ -1,12 +1,12 @@
-use crate::Parser;
+use crate::{Input, Parser};
 
 /// A value transformation that preserves the consumed length.
 pub struct Map<P, F>(pub(crate) P, pub(crate) F);
 
-impl<P: Parser, T, F: Fn(P::Output) -> T> Parser for Map<P, F> {
+impl<I: Input, P: Parser<I>, T, F: Fn(P::Output) -> T> Parser<I> for Map<P, F> {
     type Output = T;
 
-    fn parse(&self, input: &[u8]) -> Result<(T, usize), usize> {
+    fn parse(&self, input: I) -> Result<(T, usize), usize> {
         let (value, n) = self.0.parse(input)?;
         Ok(((self.1)(value), n))
     }
@@ -14,11 +14,11 @@ impl<P: Parser, T, F: Fn(P::Output) -> T> Parser for Map<P, F> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{tag, Parser};
+    use crate::{bytes, Parser};
 
     #[test]
     fn preserves_multibyte_offsets() {
-        let parser = tag(b"abc").map(|_| 42u8);
+        let parser = bytes(b"abc").map(|_| 42u8);
         assert_eq!(parser.parse(b"abcd"), Ok((42, 3)));
         assert_eq!(parser.parse(b"ab"), Err(2));
     }

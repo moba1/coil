@@ -1,4 +1,4 @@
-use crate::Parser;
+use crate::{Input, Parser};
 
 /// A greedy sequence with a minimum number of nonempty matches.
 pub struct Repeat<P> {
@@ -6,14 +6,14 @@ pub struct Repeat<P> {
     pub(crate) minimum: usize,
 }
 
-impl<P: Parser> Parser for Repeat<P> {
+impl<I: Input, P: Parser<I>> Parser<I> for Repeat<P> {
     type Output = Vec<P::Output>;
 
-    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize> {
+    fn parse(&self, input: I) -> Result<(Self::Output, usize), usize> {
         let mut values = Vec::new();
         let mut offset = 0;
         let mismatch = loop {
-            match self.parser.parse(&input[offset..]) {
+            match self.parser.parse(input.suffix(offset)) {
                 Ok((_, 0)) => break offset,
                 Err(at) => break offset + at,
                 Ok((value, len)) => {
@@ -32,23 +32,23 @@ impl<P: Parser> Parser for Repeat<P> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{byte, tag, Parser};
+    use crate::{byte, bytes, Parser};
 
     #[test]
     fn repetition_leaves_partial_matches_unconsumed() {
-        let parser = tag(b"ab").repeat(1);
+        let parser = bytes(b"ab").repeat(1);
         let (values, length) = parser.parse(b"ababa").unwrap();
         assert_eq!(values.len(), 2);
         assert_eq!(length, 4);
-        assert_eq!(tag(b"ab").repeat(3).parse(b"ababa"), Err(5));
+        assert_eq!(bytes(b"ab").repeat(3).parse(b"ababa"), Err(5));
     }
 
     #[test]
     fn empty_matches_stop_repetition() {
-        let (values, length) = tag(b"").repeat(0).parse(b"x").unwrap();
+        let (values, length) = bytes(b"").repeat(0).parse(b"x").unwrap();
         assert!(values.is_empty());
         assert_eq!(length, 0);
-        assert_eq!(tag(b"").repeat(1).parse(b"x"), Err(0));
+        assert_eq!(bytes(b"").repeat(1).parse(b"x"), Err(0));
     }
 
     #[test]
