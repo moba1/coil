@@ -1,0 +1,83 @@
+//! Evaluate decimal expressions with two levels of precedence and no recursion.
+#![dialect(Rust)]
+
+use coil::{char, Parser};
+
+struct Integer;
+
+impl<'i> Parser<&'i str> for Integer {
+    type Output = i64;
+
+    fn parse(&self, input: &'i str) -> Result<(i64, usize), usize> {
+        let end = input.bytes().take_while(|b| b.is_ascii_digit()).count();
+        let value = input[..end].parse::<i64>().map_err(|_| 0usize)?;
+        Ok((value, end))
+    }
+}
+
+struct Term;
+
+impl<'i> Parser<&'i str> for Term {
+    type Output = i64;
+
+    fn parse(&self, input: &'i str) -> Result<(i64, usize), usize> {
+        let (mut value, mut used) = Integer.parse(input)?;
+        let operator = char('*').or(char('/'));
+        while let Ok((op, width)) = operator.parse(&input[used..]) {
+            let start = used + width;
+            let (rhs, length) = Integer.parse(&input[start..]).map_err(|at| start + at)?;
+            value = match op {
+                '*' => value.checked_mul(rhs),
+                '/' => value.checked_div(rhs),
+                _ => unreachable!(),
+            }.ok_or(used)?;
+            used = start + length;
+        }
+        Ok((value, used))
+    }
+}
+
+/// Evaluate a complete expression such as `"12-6/3*2"` in left-to-right order
+/// within each precedence level. Use unsigned decimal literals without spaces.
+/// Fail at the invalid token or the operator whose calculation failed.
+pub fn evaluate(input: &str) -> Result<i64, usize> {
+    let (mut value, mut used) = Term.parse(input)?;
+    let operator = char('+').or(char('-'));
+    while used < input.len() {
+        let (op, width) = operator.parse(&input[used..]).map_err(|at| used + at)?;
+        let start = used + width;
+        let (rhs, length) = Term.parse(&input[start..]).map_err(|at| start + at)?;
+        value = match op {
+            '+' => value.checked_add(rhs),
+            '-' => value.checked_sub(rhs),
+            _ => unreachable!(),
+        }.ok_or(used)?;
+        used = start + length;
+    }
+    Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::evaluate;
+
+    /// Multiplication changes the result of `"2+3*4"` from `20` to `14`.
+    /// Two divisions or subtractions distinguish left and right association.
+    #[test]
+    fn groups_by_precedence_then_folds_left() {
+        assert_eq!(evaluate("2+3*4"), Ok(14));
+        assert_eq!(evaluate("24/4/2"), Ok(3));
+        assert_eq!(evaluate("9-3-2"), Ok(4));
+        assert_eq!(evaluate("12-6/3*2"), Ok(8));
+    }
+
+    /// After the prefix `"2+"`, an incomplete term must still report an
+    /// absolute byte offset. Division by zero points to the slash.
+    #[test]
+    fn preserves_errors_in_later_terms() {
+        assert_eq!(evaluate("2+3*"), Err(4));
+        assert_eq!(evaluate("2+3/0"), Err(3));
+        assert_eq!(evaluate("2+3!"), Err(3));
+        assert_eq!(evaluate(""), Err(0));
+    }
+}
