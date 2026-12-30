@@ -1,0 +1,39 @@
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "markdownlint-cli2"
+name = "Lint Markdown"
+language = "system"
+entry = "mise exec -- markdownlint-cli2"
+types = ["markdown"]
+
+[[repos.hooks]]
+id = "actionlint"
+name = "Lint GitHub Actions workflows"
+language = "system"
+entry = "mise exec -- actionlint"
+files = '^\.github/workflows/.*\.ya?ml$'
+
+[[repos.hooks]]
+id = "rattle-lint"
+name = "Lint Rattle sources"
+language = "system"
+entry = "mise exec -- rattle-lint"
+files = '\.rt$'
+
+[[repos.hooks]]
+id = "check-library"
+name = "Check the library"
+language = "system"
+entry = "mise exec -- hiss check"
+files = '^(src/.*\.rt|Hiss\.toml)$'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "test-library"
+name = "Test the library"
+language = "system"
+entry = "mise exec -- hiss test --unproved"
+files = '^(src/.*\.rt|Hiss\.toml)$'
+pass_filenames = false

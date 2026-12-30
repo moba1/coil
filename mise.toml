@@ -1,0 +1,15 @@
+[tools]
+node = "24.24.0"
+markdownlint-cli2 = "0.25.0"
+actionlint = "1.7.12"
+prek = "0.6.2"
+
+[tools."github:ohernandezdev/rattlekit"]
+version = "0.3.0"
+asset_pattern = "rattlekit-*-x86_64-unknown-linux-musl.tar.gz"
+os = ["linux"]
+
+[tools."github:mikamika06/hiss"]
+version = "0.1.1"
+asset_pattern = "hiss-x86_64-unknown-linux-musl"
+os = ["linux"]

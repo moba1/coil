@@ -1,0 +1,18 @@
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "test"
+name = "Test the example"
+language = "system"
+entry = "mise exec -- hiss test --unproved"
+files = '^(src/.*\.rt|Hiss\.toml)$'
+pass_filenames = false
+
+[[repos.hooks]]
+id = "run"
+name = "Run the example"
+language = "system"
+entry = "mise exec -- hiss run --unproved"
+files = '^(src/.*\.rt|Hiss\.toml)$'
+pass_filenames = false
