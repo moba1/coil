@@ -33,6 +33,14 @@ jobs:
       - run: rattle-lint src
       - run: hiss check
       - run: hiss test --unproved
+      - name: Check examples
+        run: |
+          for example in calculator expressions settings; do
+            rattle-lint "examples/$example/src"
+            hiss -C "examples/$example" test --unproved
+          done
+          hiss -C examples/calculator run --unproved
+          hiss -C examples/settings run --unproved
 
   lint:
     runs-on: ubuntu-24.04
@@ -43,5 +51,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npx --yes markdownlint-cli2@0.25.0 '*.md' 'docs/**/*.md'
+      - run: npx --yes markdownlint-cli2@0.25.0 '*.md' 'docs/**/*.md' 'examples/README.md'
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12

@@ -36,5 +36,6 @@ Copy the example into `demo/src/main.rt` and run `hiss run --unproved`
 from `demo/`. Both assertions should pass. Coil is experimental and
 builds without checked proofs.
 
-[User guide](docs/guide.md) · [Parser API](src/parser.rt) ·
+[Examples](examples/README.md) · [User guide](docs/guide.md) ·
+[Parser API](src/parser.rt) ·
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
