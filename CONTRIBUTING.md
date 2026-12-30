@@ -33,7 +33,9 @@ failure offsets and unconsumed input. Test empty matches for any loop.
 
 When a fixture is hard to read, add a short test docstring explaining the
 input feature, the expected behavior and how any nonobvious byte offset
-is derived. Use the test name alone when it conveys all three.
+is derived. Wrap test literals, Unicode code points and expected values in
+backticks. Keep the quotes and escapes used in the test, such as `"a\0b"`.
+Use the test name alone when it conveys all three.
 
 Select cases along two axes. Cover parser behavior such as retrying a failed
 alternative, stopping a repetition and reporting offsets. Also cover data

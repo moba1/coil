@@ -24,8 +24,8 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
 mod tests {
     use super::{string, Parser};
 
-    /// The woman (4 bytes) and zero-width joiner (3) precede the laptop. A microscope
-    /// or missing final symbol must fail at byte 7.
+    /// In `"👩\u{200d}💻"`, the first scalar takes `4` bytes and the joiner takes `3`. A
+    /// different or missing final symbol must yield `Err(7)`.
     #[test]
     fn locates_mismatches_inside_joined_emoji() {
         assert_eq!(string("👩\u{200d}💻").parse("👩\u{200d}💻!"), Ok(("👩\u{200d}💻", 11)));
@@ -33,8 +33,8 @@ mod tests {
         assert_eq!(string("👩\u{200d}💻").parse("👩\u{200d}"), Err(7));
     }
 
-    /// Café can end in a single é or an e followed by a combining acute accent. Exact
-    /// matching distinguishes them after the three bytes of caf.
+    /// `"café"` and `"cafe\u{301}"` differ after `"caf"`. The precomposed and
+    /// decomposed endings must yield `Err(3)` when compared.
     #[test]
     fn distinguishes_french_accent_encodings() {
         assert_eq!(string("cafe\u{301}").parse("cafe\u{301}!"), Ok(("cafe\u{301}", 6)));
@@ -42,32 +42,32 @@ mod tests {
         assert_eq!(string("cafe\u{301}").parse("cafe"), Err(4));
     }
 
-    /// Hindi short i appears to the left of ka but follows it in memory. Replacing it
-    /// with long i must fail after the three bytes of ka.
+    /// In `"क\u{93f}"`, the vowel appears to the left of `"क"` but follows it in
+    /// memory. Substituting `"\u{940}"` must yield `Err(3)`.
     #[test]
     fn matches_hindi_vowels_in_encoded_order() {
         assert_eq!(string("क\u{93f}").parse("क\u{93f}ताब"), Ok(("क\u{93f}", 6)));
         assert_eq!(string("क\u{93f}").parse("क\u{940}"), Err(3));
     }
 
-    /// Kasra and fatha mark different vowels on the same Arabic letter beh. The
-    /// mismatch follows the two bytes of beh regardless of display direction.
+    /// The vowel marks in `"ب\u{650}"` and `"ب\u{64e}"` follow `"ب"` in memory. Expect
+    /// `Err(2)` regardless of display direction.
     #[test]
     fn reports_arabic_vowel_offsets_from_the_start_of_input() {
         assert_eq!(string("ب\u{650}").parse("ب\u{650}!"), Ok(("ب\u{650}", 4)));
         assert_eq!(string("ب\u{650}").parse("ب\u{64e}"), Err(2));
     }
 
-    /// The syllable 한 and its three constituent jamo can render alike. Their first
-    /// scalars differ, so the decomposed spelling must fail at byte zero.
+    /// `"한"` and `"\u{1112}\u{1161}\u{11ab}"` can render alike. Their first scalars
+    /// differ, so matching must yield `Err(0)`.
     #[test]
     fn distinguishes_korean_syllables_from_decomposed_jamo() {
         assert_eq!(string("한").parse("한글"), Ok(("한", 3)));
         assert_eq!(string("한").parse("\u{1112}\u{1161}\u{11ab}"), Err(0));
     }
 
-    /// An empty literal consumes zero bytes even before a multibyte scalar. A nonempty
-    /// literal needs at least one scalar.
+    /// `""` consumes `0` bytes even before `"猫"`. Matching `"😀"` against empty input
+    /// must yield `Err(0)`.
     #[test]
     fn handles_empty_input_and_empty_literals() {
         assert_eq!(string("").parse("猫"), Ok(("", 0)));
@@ -75,15 +75,16 @@ mod tests {
         assert_eq!(string("😀").parse(""), Err(0));
     }
 
-    /// Both inputs contain abc later. Only a match at the start counts.
+    /// Both `"xabc"` and `"ababc"` contain `"abc"` later. Only a match at the start
+    /// counts.
     #[test]
     fn stops_at_the_first_mismatch_without_searching_ahead() {
         assert_eq!(string("abc").parse("xabc"), Err(0));
         assert_eq!(string("abc").parse("ababc"), Err(2));
     }
 
-    /// The four scalars occupy 1, 2, 3 and 4 bytes. Truncating after each must report
-    /// the cumulative byte length of the matching prefix.
+    /// The scalars in `"aé猫😀"` occupy `1`, `2`, `3` and `4` bytes. Truncation must
+    /// report the cumulative length of the matched prefix.
     #[test]
     fn counts_mixed_width_prefixes_at_every_boundary() {
         let parser = string("aé猫😀");
@@ -94,8 +95,8 @@ mod tests {
         assert_eq!(parser.parse("aé猫😀"), Ok(("aé猫😀", 10)));
     }
 
-    /// Parsing begins after a four-byte emoji. The returned slice and both success and
-    /// failure offsets must start from the supplied subslice.
+    /// In `"😀é猫!"`, parsing starts at `&text[4..]`. The borrowed prefix and offsets
+    /// must be relative to that subslice.
     #[test]
     fn borrows_from_a_nonzero_input_offset() {
         let text = "😀é猫!";
@@ -107,15 +108,15 @@ mod tests {
         assert_eq!(string("é犬").parse(input), Err(2));
     }
 
-    /// The byte after NUL must still participate in the match.
+    /// In `"a\0b"` the byte after `\0` must still participate in the match.
     #[test]
     fn treats_embedded_nul_as_data() {
         assert_eq!(string("a\0b").parse("a\0b!"), Ok(("a\0b", 3)));
         assert_eq!(string("a\0b").parse("a\0c"), Err(2));
     }
 
-    /// CRLF, LF, nonbreaking space, space and tab must retain their exact spelling
-    /// without trimming or substitution.
+    /// Keep `"\r\n"` distinct from `"\n"` and `" "` distinct from `"\u{a0}"`. Never
+    /// skip a leading `"\t"`.
     #[test]
     fn preserves_line_endings_and_whitespace() {
         assert_eq!(string("\r\n").parse("\r\nx"), Ok(("\r\n", 2)));
@@ -124,15 +125,16 @@ mod tests {
         assert_eq!(string("x").parse("\tx"), Err(0));
     }
 
-    /// A leading U+FEFF consumes three bytes and must appear in the literal to match.
+    /// A leading `U+FEFF` consumes `3` bytes. Only a literal that includes `"\u{feff}"`
+    /// can match that prefix.
     #[test]
     fn does_not_strip_a_byte_order_mark() {
         assert_eq!(string("a").parse("\u{feff}a"), Err(0));
         assert_eq!(string("\u{feff}a").parse("\u{feff}a"), Ok(("\u{feff}a", 4)));
     }
 
-    /// Case folding, width folding and ligature expansion would each turn a mismatch
-    /// into a false match.
+    /// Case folding `"A"`, narrowing `"Ａ"` or expanding `"\u{fb01}"` would turn
+    /// mismatches into false matches.
     #[test]
     fn distinguishes_case_and_compatibility_forms() {
         assert_eq!(string("A").parse("a"), Err(0));
@@ -140,16 +142,16 @@ mod tests {
         assert_eq!(string("fi").parse("\u{fb01}"), Err(0));
     }
 
-    /// The three-byte heart can match alone. When a selector is requested, text and
-    /// emoji presentation must differ at byte 3.
+    /// `"❤"` can match alone. The selectors `U+FE0F` and `U+FE0E` must differ at byte
+    /// `3`.
     #[test]
     fn permits_a_prefix_to_end_before_a_variation_selector() {
         assert_eq!(string("❤").parse("❤\u{fe0f}"), Ok(("❤", 3)));
         assert_eq!(string("❤\u{fe0f}").parse("❤\u{fe0e}"), Err(3));
     }
 
-    /// The valid scalars on either side of the surrogate range take three bytes each.
-    /// U+10FFFF adds four and must remain distinct from U+10FFFE.
+    /// `U+D7FF` and `U+E000` flank the surrogate range and occupy `3` bytes each.
+    /// `U+10FFFF` adds `4` and must remain distinct from `U+10FFFE`.
     #[test]
     fn matches_scalars_around_the_surrogate_range_and_unicode_limit() {
         let text = "\u{d7ff}\u{e000}\u{10ffff}";
@@ -157,8 +159,8 @@ mod tests {
         assert_eq!(string("\u{10ffff}").parse("\u{10fffe}"), Err(0));
     }
 
-    /// Vietnamese ậ decomposes into a, dot below and circumflex. Only that exact
-    /// sequence matches, even if a reordered spelling normalizes to the same text.
+    /// Vietnamese `"ậ"` decomposes into `"a\u{323}\u{302}"`. The dot below must precede
+    /// the circumflex even when both orders normalize to the same text.
     #[test]
     fn preserves_vietnamese_combining_mark_order() {
         let decomposed = "a\u{323}\u{302}";
@@ -169,8 +171,8 @@ mod tests {
         assert_eq!(parser.parse("a\u{323}"), Err(3));
     }
 
-    /// The kana か can take a separate voicing mark. Check the base and mark
-    /// independently, and allow a combining accent at the start of input.
+    /// Distinguish `"が"` from `"か\u{3099}"` and the marks `U+3099` and `U+309A` from
+    /// each other. Allow `"\u{301}"` at the start.
     #[test]
     fn distinguishes_decomposed_kana_and_leading_marks() {
         assert_eq!(string("が").parse("か\u{3099}"), Err(0));
@@ -178,8 +180,8 @@ mod tests {
         assert_eq!(string("\u{301}").parse("\u{301}a"), Ok(("\u{301}", 2)));
     }
 
-    /// Circumflex and acute both have combining class 230. Swapping them changes the
-    /// first mark, while substituting grave changes only the second.
+    /// Circumflex `U+0302` and acute `U+0301` both have combining class `230`. Swapping
+    /// them yields `Err(1)`. Changing only the second yields `Err(3)`.
     #[test]
     fn preserves_the_order_of_marks_with_equal_combining_class() {
         let parser = string("e\u{302}\u{301}");
@@ -187,16 +189,16 @@ mod tests {
         assert_eq!(parser.parse("e\u{302}\u{300}"), Err(3));
     }
 
-    /// The thumbs share a base and the flags share the regional indicator C. The
-    /// differing skin tone or second indicator starts at byte 4.
+    /// `"👍🏻"` and `"👍🏽"` share a base. `"🇨🇦"` and `"🇨🇭"` share a regional indicator.
+    /// Both pairs differ at byte `4`.
     #[test]
     fn distinguishes_emoji_modifiers_and_regional_indicators() {
         assert_eq!(string("👍🏻").parse("👍🏽"), Err(4));
         assert_eq!(string("🇨🇦").parse("🇨🇭"), Err(4));
     }
 
-    /// A right-to-left isolate (3 bytes) wraps beh (2) with a closing isolate (3). The
-    /// closing control must match at byte 5 even though it is invisible.
+    /// In `"\u{2067}ب\u{2069}"` the opening isolate takes `3` bytes and `"ب"` takes
+    /// `2`. The invisible closing control must match at byte `5`.
     #[test]
     fn counts_directional_isolates_in_logical_order() {
         let parser = string("\u{2067}ب\u{2069}");
@@ -204,8 +206,8 @@ mod tests {
         assert_eq!(parser.parse("\u{2067}ب\u{2069}!"), Ok(("\u{2067}ب\u{2069}", 8)));
     }
 
-    /// A zero-width space interrupts ab. A non-joiner and a joiner at that same
-    /// position must also compare unequal.
+    /// A zero-width space `U+200B` interrupts `"ab"`. The non-joiner `U+200C` and
+    /// joiner `U+200D` must also compare unequal.
     #[test]
     fn preserves_zero_width_characters_inside_a_word() {
         assert_eq!(string("ab").parse("a\u{200b}b"), Err(1));
