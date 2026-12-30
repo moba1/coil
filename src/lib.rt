@@ -1,16 +1,12 @@
 //! Byte parsers report the length of the matched prefix or the first mismatch.
 #![dialect(Rust)]
 
-mod choice;
-mod literal;
-mod repetition;
-mod sequence;
+mod control;
+mod primitive;
 mod transform;
 
-pub use choice::Or;
-pub use literal::{byte, tag, Byte, Tag};
-pub use repetition::Repeat;
-pub use sequence::Then;
+pub use control::{Or, Repeat, Then};
+pub use primitive::{byte, tag, Byte, Tag};
 pub use transform::Map;
 
 /// A reusable parser. Offsets are measured in bytes from the start of the input.
