@@ -39,4 +39,43 @@ mod tests {
         assert_eq!(string("あい").parse("あう"), Err(3));
         assert_eq!(string("あい").parse("あ"), Err(3));
     }
+
+    #[test]
+    fn counts_supplementary_scalars_in_utf8_bytes() {
+        assert_eq!(string("😀").parse("😀!"), Ok(("😀", 4)));
+        assert_eq!(string("😀a").parse("😀b"), Err(4));
+        assert_eq!(string("😀").parse("😁"), Err(0));
+    }
+
+    #[test]
+    fn locates_mismatches_inside_joined_emoji() {
+        assert_eq!(string("👩\u{200d}💻").parse("👩\u{200d}💻!"), Ok(("👩\u{200d}💻", 11)));
+        assert_eq!(string("👩\u{200d}💻").parse("👩\u{200d}🔬"), Err(7));
+        assert_eq!(string("👩\u{200d}💻").parse("👩\u{200d}"), Err(7));
+    }
+
+    #[test]
+    fn distinguishes_french_accent_encodings() {
+        assert_eq!(string("cafe\u{301}").parse("cafe\u{301}!"), Ok(("cafe\u{301}", 6)));
+        assert_eq!(string("café").parse("cafe\u{301}"), Err(3));
+        assert_eq!(string("cafe\u{301}").parse("cafe"), Err(4));
+    }
+
+    #[test]
+    fn matches_hindi_vowels_in_encoded_order() {
+        assert_eq!(string("क\u{93f}").parse("क\u{93f}ताब"), Ok(("क\u{93f}", 6)));
+        assert_eq!(string("क\u{93f}").parse("क\u{940}"), Err(3));
+    }
+
+    #[test]
+    fn reports_arabic_vowel_offsets_from_the_start_of_input() {
+        assert_eq!(string("ب\u{650}").parse("ب\u{650}!"), Ok(("ب\u{650}", 4)));
+        assert_eq!(string("ب\u{650}").parse("ب\u{64e}"), Err(2));
+    }
+
+    #[test]
+    fn distinguishes_korean_syllables_from_decomposed_jamo() {
+        assert_eq!(string("한").parse("한글"), Ok(("한", 3)));
+        assert_eq!(string("한").parse("\u{1112}\u{1161}\u{11ab}"), Err(0));
+    }
 }
