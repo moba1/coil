@@ -1,14 +1,17 @@
 use crate::{Input, Parser};
 
 /// A value transformation that preserves the consumed length.
-pub struct Map<P, F>(pub(crate) P, pub(crate) F);
+pub struct Map<P, F>{
+    pub(crate) parser: P,
+    pub(crate) transform: F,
+}
 
 impl<I: Input, P: Parser<I>, T, F: Fn(P::Output) -> T> Parser<I> for Map<P, F> {
     type Output = T;
 
     fn parse(&self, input: I) -> Result<(T, usize), usize> {
-        let (value, n) = self.0.parse(input)?;
-        Ok(((self.1)(value), n))
+        let (value, n) = self.parser.parse(input)?;
+        Ok(((self.transform)(value), n))
     }
 }
 
@@ -34,7 +37,7 @@ mod tests {
     /// from `First`.
     #[test]
     fn transforms_the_value_and_preserves_consumption() {
-        let parser = Map(First, |value: u8| value == b'+');
+        let parser = Map { parser: First, transform: |value: u8| value == b'+' };
         assert_eq!(parser.parse(b"+1"), Ok((true, 1)));
         assert_eq!(parser.parse(b"-1"), Ok((false, 1)));
         assert_eq!(parser.parse(b""), Err(0));

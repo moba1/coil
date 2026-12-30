@@ -19,13 +19,13 @@ pub trait Parser<I: Input> {
 
     /// Parse in order and keep both values.
     final fn then<P: Parser<I>>(self, next: P) -> Then<Self, P> {
-        Then(self, next)
+        Then { first: self, second: next }
     }
 
     /// Try the second parser on the original input if the first fails.
     /// When both fail, report the furthest mismatch.
     final fn or<P: Parser<I, Output = Self::Output>>(self, other: P) -> Or<Self, P> {
-        Or(self, other)
+        Or { primary: self, fallback: other }
     }
 
     /// Collect consecutive matches until failure or a zero-width match.
@@ -36,7 +36,7 @@ pub trait Parser<I: Input> {
 
     /// Transform a successful value. A later failure can still backtrack.
     final fn map<T, F: Fn(Self::Output) -> T>(self, f: F) -> Map<Self, F> {
-        Map(self, f)
+        Map { parser: self, transform: f }
     }
 }
 

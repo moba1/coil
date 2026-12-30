@@ -1,18 +1,20 @@
 use crate::Parser;
 
 /// A single expected byte.
-pub struct Byte(u8);
+pub struct Byte {
+    expected: u8,
+}
 
 /// Match one byte and return its value.
 pub fn byte(expected: u8) -> Byte {
-    Byte(expected)
+    Byte { expected }
 }
 
 impl<'i> Parser<&'i [u8]> for Byte {
     type Output = u8;
 
     fn parse(&self, input: &'i [u8]) -> Result<(u8, usize), usize> {
-        if input.first() == Some(&self.0) { Ok((self.0, 1)) } else { Err(0) }
+        if input.first() == Some(&self.expected) { Ok((self.expected, 1)) } else { Err(0) }
     }
 }
 

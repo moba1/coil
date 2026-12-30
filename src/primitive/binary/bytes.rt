@@ -1,21 +1,23 @@
 use crate::Parser;
 
 /// A literal borrowed from the grammar.
-pub struct Bytes<'a>(&'a [u8]);
+pub struct Bytes<'a> {
+    expected: &'a [u8],
+}
 
 /// Borrow the exact matching prefix from the input, including empty matches.
 pub fn bytes(expected: &[u8]) -> Bytes<'_> {
-    Bytes(expected)
+    Bytes { expected }
 }
 
 impl<'i> Parser<&'i [u8]> for Bytes<'_> {
     type Output = &'i [u8];
 
     fn parse(&self, input: &'i [u8]) -> Result<(Self::Output, usize), usize> {
-        for i in 0..self.0.len() {
-            if input.get(i) != Some(&self.0[i]) { return Err(i); }
+        for i in 0..self.expected.len() {
+            if input.get(i) != Some(&self.expected[i]) { return Err(i); }
         }
-        Ok((&input[..self.0.len()], self.0.len()))
+        Ok((&input[..self.expected.len()], self.expected.len()))
     }
 }
 

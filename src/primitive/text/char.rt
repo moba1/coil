@@ -1,19 +1,21 @@
 use crate::Parser;
 
 /// A single expected Unicode scalar value.
-pub struct Char(char);
+pub struct Char {
+    expected: char,
+}
 
 /// Match one scalar and report its UTF-8 length in bytes.
 pub fn char(expected: char) -> Char {
-    Char(expected)
+    Char { expected }
 }
 
 impl<'i> Parser<&'i str> for Char {
     type Output = char;
 
     fn parse(&self, input: &'i str) -> Result<(char, usize), usize> {
-        if input.chars().next() == Some(self.0) {
-            Ok((self.0, self.0.len_utf8()))
+        if input.chars().next() == Some(self.expected) {
+            Ok((self.expected, self.expected.len_utf8()))
         } else {
             Err(0)
         }

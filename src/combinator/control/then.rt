@@ -1,14 +1,17 @@
 use crate::{Input, Parser};
 
 /// Two parsers applied to consecutive prefixes.
-pub struct Then<A, B>(pub(crate) A, pub(crate) B);
+pub struct Then<A, B>{
+    pub(crate) first: A,
+    pub(crate) second: B,
+}
 
 impl<I: Input, A: Parser<I>, B: Parser<I>> Parser<I> for Then<A, B> {
     type Output = (A::Output, B::Output);
 
     fn parse(&self, input: I) -> Result<(Self::Output, usize), usize> {
-        let (left, n) = self.0.parse(input)?;
-        match self.1.parse(input.suffix(n)) {
+        let (left, n) = self.first.parse(input)?;
+        match self.second.parse(input.suffix(n)) {
             Ok((right, m)) => Ok(((left, right), n + m)),
             Err(at) => Err(n + at),
         }
@@ -35,7 +38,7 @@ mod tests {
     /// truncate each stage to check offsets `2` and `0`.
     #[test]
     fn starts_the_second_parser_after_the_first_match() {
-        let pair = Then(Take(1), Take(2));
+        let pair = Then { first: Take(1), second: Take(2) };
         assert_eq!(pair.parse(b"abc!"), Ok(((&b"a"[..], &b"bc"[..]), 3)));
         assert_eq!(pair.parse(b"ab"), Err(2));
         assert_eq!(pair.parse(b""), Err(0));

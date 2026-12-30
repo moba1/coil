@@ -1,15 +1,18 @@
 use crate::{Input, Parser};
 
 /// Ordered alternatives with the same output type.
-pub struct Or<A, B>(pub(crate) A, pub(crate) B);
+pub struct Or<A, B>{
+    pub(crate) primary: A,
+    pub(crate) fallback: B,
+}
 
 impl<I: Input, A: Parser<I>, B: Parser<I, Output = A::Output>> Parser<I> for Or<A, B> {
     type Output = A::Output;
 
     fn parse(&self, input: I) -> Result<(Self::Output, usize), usize> {
-        match self.0.parse(input) {
+        match self.primary.parse(input) {
             Ok(value) => Ok(value),
-            Err(left) => self.1.parse(input).map_err(|right| left.max(right)),
+            Err(left) => self.fallback.parse(input).map_err(|right| left.max(right)),
         }
     }
 }
@@ -34,9 +37,9 @@ mod tests {
     /// fallback check that it still receives all of `b"abc"`.
     #[test]
     fn prefers_the_first_success_and_retries_on_original_input() {
-        let first = Or(Reply(Ok((1, 1))), Reply(Ok((2, 2))));
+        let first = Or { primary: Reply(Ok((1, 1))), fallback: Reply(Ok((2, 2))) };
         assert_eq!(first.parse(b"abc"), Ok((1, 1)));
-        let fallback = Or(Reply(Err(2)), Reply(Ok((2, 2))));
+        let fallback = Or { primary: Reply(Err(2)), fallback: Reply(Ok((2, 2))) };
         assert_eq!(fallback.parse(b"abc"), Ok((2, 2)));
     }
 
@@ -44,7 +47,9 @@ mod tests {
     /// both times rules out always reporting the first or last failure.
     #[test]
     fn reports_the_furthest_failure() {
-        assert_eq!(Or(Reply(Err(2)), Reply(Err(1))).parse(b"abc"), Err(2));
-        assert_eq!(Or(Reply(Err(1)), Reply(Err(2))).parse(b"abc"), Err(2));
+        let deeper_primary = Or { primary: Reply(Err(2)), fallback: Reply(Err(1)) };
+        assert_eq!(deeper_primary.parse(b"abc"), Err(2));
+        let deeper_fallback = Or { primary: Reply(Err(1)), fallback: Reply(Err(2)) };
+        assert_eq!(deeper_fallback.parse(b"abc"), Err(2));
     }
 }

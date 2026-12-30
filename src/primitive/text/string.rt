@@ -1,11 +1,13 @@
 use crate::Parser;
 
 /// An exact UTF-8 literal borrowed from the grammar.
-pub struct StringLiteral<'a>(&'a str);
+pub struct StringLiteral<'a> {
+    expected: &'a str,
+}
 
 /// Borrow the matching prefix from the input. Fail at the first differing scalar.
 pub fn string(expected: &str) -> StringLiteral<'_> {
-    StringLiteral(expected)
+    StringLiteral { expected }
 }
 
 impl<'i> Parser<&'i str> for StringLiteral<'_> {
@@ -13,10 +15,10 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
 
     fn parse(&self, input: &'i str) -> Result<(Self::Output, usize), usize> {
         let mut actual = input.chars();
-        for (offset, expected) in self.0.char_indices() {
+        for (offset, expected) in self.expected.char_indices() {
             if actual.next() != Some(expected) { return Err(offset); }
         }
-        Ok((&input[..self.0.len()], self.0.len()))
+        Ok((&input[..self.expected.len()], self.expected.len()))
     }
 }
 
