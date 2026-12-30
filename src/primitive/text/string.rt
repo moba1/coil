@@ -156,4 +156,42 @@ mod tests {
         assert_eq!(string(text).parse(text), Ok((text, 10)));
         assert_eq!(string("\u{10ffff}").parse("\u{10fffe}"), Err(0));
     }
+
+    #[test]
+    fn matches_every_unicode_scalar() {
+        let mut buffer = [0u8; 4];
+        let mut count = 0;
+        for code in 0u32..=0x10ffff {
+            if let Some(scalar) = char::from_u32(code) {
+                let encoded = scalar.encode_utf8(&mut buffer);
+                assert_eq!(string(encoded).parse(encoded), Ok((encoded, encoded.len())));
+                count += 1;
+            }
+        }
+        assert_eq!(count, 1_112_064);
+    }
+
+    #[test]
+    fn preserves_vietnamese_combining_mark_order() {
+        let decomposed = "a\u{323}\u{302}";
+        let parser = string(decomposed);
+        assert_eq!(parser.parse("a\u{323}\u{302}!"), Ok((decomposed, 5)));
+        assert_eq!(parser.parse("ậ"), Err(0));
+        assert_eq!(parser.parse("a\u{302}\u{323}"), Err(1));
+        assert_eq!(parser.parse("a\u{323}"), Err(3));
+    }
+
+    #[test]
+    fn distinguishes_marks_with_equal_combining_class() {
+        let parser = string("e\u{302}\u{301}");
+        assert_eq!(parser.parse("e\u{301}\u{302}"), Err(1));
+        assert_eq!(parser.parse("e\u{302}\u{300}"), Err(3));
+    }
+
+    #[test]
+    fn distinguishes_decomposed_kana_and_leading_marks() {
+        assert_eq!(string("が").parse("か\u{3099}"), Err(0));
+        assert_eq!(string("か\u{3099}").parse("か\u{309a}"), Err(3));
+        assert_eq!(string("\u{301}").parse("\u{301}a"), Ok(("\u{301}", 2)));
+    }
 }

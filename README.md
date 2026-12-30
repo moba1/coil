@@ -22,6 +22,8 @@ assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
 `bytes` accepts arbitrary bytes, including invalid UTF-8 and embedded zeros.
 `char` matches one Unicode scalar. String mismatches point to the start
 of the first differing scalar or the end of a truncated input.
+Matching preserves the exact scalar sequence without Unicode normalization.
+A prefix can end before a combining mark, even within a displayed character.
 
 ```rust
 use coil::{char, string, Parser};
