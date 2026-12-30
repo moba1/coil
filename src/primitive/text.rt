@@ -1,3 +1,6 @@
+//! Match UTF-8 text exactly. [`char`](fn@char) returns one Unicode scalar and [`string`]
+//! returns a borrowed prefix. Neither performs normalization.
+
 mod char;
 mod string;
 

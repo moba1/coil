@@ -1,3 +1,6 @@
+//! Choose a literal by input type and output shape. [`binary`] handles arbitrary
+//! bytes. [`text`] compares Unicode scalars in UTF-8 strings.
+
 mod binary;
 mod text;
 

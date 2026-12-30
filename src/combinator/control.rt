@@ -1,3 +1,6 @@
+//! Use [`Then`] for consecutive fields, [`Or`] for alternatives and [`Repeat`] for
+//! runs of matches. Errors are relative to the start of the combined input.
+
 mod or;
 mod repeat;
 mod then;

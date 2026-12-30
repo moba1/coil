@@ -1,6 +1,9 @@
+//! Recognize literal UTF-8 prefixes, including multibyte keywords.
+
 use crate::Parser;
 
-/// An exact UTF-8 literal borrowed from the grammar.
+/// A UTF-8 prefix parser built by [`string`]. It borrows its pattern and returns a
+/// slice of the input.
 pub struct StringLiteral<'a> {
     expected: &'a str,
 }
@@ -17,7 +20,27 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
     }
 }
 
-/// Borrow the matching prefix from the input. Fail at the first differing scalar.
+/// Build a [`StringLiteral`] that matches the exact sequence of Unicode scalars.
+///
+/// Use for keywords or fixed separators. Success borrows the matched `&str` from the
+/// input and reports its byte length. An empty pattern matches zero bytes. No word
+/// boundary is required, so `"let"` also matches the start of `"letter"`.
+///
+/// # Mismatches
+///
+/// The offset points to the first differing scalar or the end of a truncated input.
+/// Case and Unicode normalization matter. The two spellings of the accented letter
+/// below differ after the three ASCII bytes of `"caf"`.
+///
+/// # Examples
+///
+/// ```rust
+/// use coil::{string, Parser};
+///
+/// let keyword = string("café");
+/// assert_eq!(keyword.parse("café!"), Ok(("café", 5)));
+/// assert_eq!(keyword.parse("cafe\u{301}"), Err(3));
+/// ```
 pub fn string(expected: &str) -> StringLiteral<'_> {
     StringLiteral { expected }
 }

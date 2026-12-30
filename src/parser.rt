@@ -1,32 +1,161 @@
+//! Define a parser with [`Parser`] or use its methods to combine existing parsers.
+//! All offsets are relative to the current input.
+
 use crate::combinator::{Map, Or, Repeat, Then};
 use crate::input::Input;
 
-/// A reusable parser. Offsets are measured in bytes from the start of the input.
+/// Match a prefix of `I` and compose reusable parsers.
+///
+/// Import this trait for method syntax. All parsers in one chain must accept the same
+/// input type. Constructing a chain does not read the input.
+///
+/// # Implementing a parser
+///
+/// Define [`Parser::Output`] and [`Parser::parse`]. Both success and failure offsets
+/// must be valid boundaries for [`Input::suffix`]. Keep parsing free of external
+/// effects because a caller can retry the same input.
+///
+/// # Examples
+///
+/// ```rust
+/// use coil::Parser;
+///
+/// struct Nonzero;
+///
+/// impl<'i> Parser<&'i [u8]> for Nonzero {
+///     type Output = u8;
+///
+///     fn parse(&self, input: &'i [u8]) -> Result<(u8, usize), usize> {
+///         match input.first() {
+///             Some(value) if *value != 0 => Ok((*value, 1)),
+///             _ => Err(0),
+///         }
+///     }
+/// }
+///
+/// assert_eq!(Nonzero.parse(&[0x02]), Ok((0x02, 1)));
+/// assert_eq!(Nonzero.parse(&[0x00]), Err(0));
+/// ```
 pub trait Parser<I: Input> {
+    /// The value produced by a match. It may borrow from the input.
     type Output;
 
-    /// Return the value and consumed length, or the offset of the mismatch.
-    /// The consumed length must be a valid boundary in the input.
+    /// Match once at the beginning of `input`.
+    ///
+    /// `Ok((value, used))` contains the parsed value and number of bytes consumed.
+    /// Use `&input[used..]` to locate the remainder. A zero-length match is valid.
+    ///
+    /// # Errors
+    ///
+    /// `Err(offset)` marks the mismatch relative to this input. An offset equal to
+    /// the input length marks a failure at the end of input. [`Parser::or`] reports
+    /// the furthest failed alternative.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use coil::{string, Parser};
+    ///
+    /// let method = string("GET");
+    /// let input = "GET /";
+    /// let (name, used) = method.parse(input).unwrap();
+    /// assert_eq!(name, "GET");
+    /// assert_eq!(&input[used..], " /");
+    /// assert_eq!(method.parse("GE"), Err(2));
+    /// ```
     fn parse(&self, input: I) -> Result<(Self::Output, usize), usize>;
 
-    /// Parse in order and keep both values.
+    /// Build a [`Then`] that runs `next` immediately after this parser.
+    ///
+    /// Use for consecutive fields. A match returns `((left, right), used)` with both
+    /// values and their combined byte count. Chaining `a.then(b).then(c)` nests
+    /// values as `((a, b), c)`.
+    ///
+    /// # Errors
+    ///
+    /// The first failure stops parsing. A failure in `next` includes the bytes
+    /// consumed by the first parser.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use coil::{char, string, Parser};
+    ///
+    /// let field = string("名").then(char(':'));
+    /// assert_eq!(field.parse("名:42"), Ok((("名", ':'), 4)));
+    /// assert_eq!(field.parse("名="), Err(3));
+    /// ```
     final fn then<P: Parser<I>>(self, next: P) -> Then<Self, P> {
         Then { first: self, second: next }
     }
 
-    /// Try the second parser on the original input if the first fails.
-    /// When both fail, report the furthest mismatch.
+    /// Build an [`Or`] that tries two parsers with the same output type.
+    ///
+    /// On failure, retry `other` from the original input. The first success wins. Put
+    /// a longer operator first when the shorter one is its prefix. A later failure in
+    /// [`Parser::then`] does not reopen a successful choice.
+    ///
+    /// # Errors
+    ///
+    /// If both alternatives fail, return the larger mismatch offset.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use coil::{string, Parser};
+    ///
+    /// let op = string("==").or(string("="));
+    /// assert_eq!(op.parse("==x"), Ok(("==", 2)));
+    /// assert_eq!(op.parse("=x"), Ok(("=", 1)));
+    /// assert_eq!(string("=").or(string("==")).parse("==x"), Ok(("=", 1)));
+    /// ```
     final fn or<P: Parser<I, Output = Self::Output>>(self, other: P) -> Or<Self, P> {
         Or { primary: self, fallback: other }
     }
 
-    /// Collect consecutive matches until failure or a zero-width match.
-    /// A zero-width match never counts toward the minimum.
+    /// Build a greedy [`Repeat`] requiring at least `minimum` nonempty matches.
+    ///
+    /// Collect the values into a `Vec` in input order. A failure or zero-byte success
+    /// ends the loop and leaves that attempt unconsumed. With `minimum == 0` an empty
+    /// vector is valid. Completed matches are never given back to a following parser.
+    ///
+    /// # Errors
+    ///
+    /// Below the minimum, report the failed attempt's mismatch offset in the original
+    /// input. A zero-byte match reports the current position.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use coil::{string, Parser};
+    ///
+    /// let input = "ababax";
+    /// let (items, used) = string("ab").repeat(1).parse(input).unwrap();
+    /// assert_eq!(items.len(), 2);
+    /// assert_eq!(&input[used..], "ax");
+    /// assert_eq!(string("ab").repeat(3).parse(input), Err(5));
+    /// assert_eq!(string("").repeat(1).parse(input), Err(0));
+    /// ```
     final fn repeat(self, minimum: usize) -> Repeat<Self> {
         Repeat { parser: self, minimum }
     }
 
-    /// Transform a successful value. A later failure can still backtrack.
+    /// Build a [`Map`] that applies `f` to each successful value.
+    ///
+    /// Use this to construct a domain value or discard delimiters. Consumption and
+    /// failure offsets stay unchanged. The callback receives only the output and is
+    /// skipped on failure. Keep it pure because an enclosing parser can still fail
+    /// and retry.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use coil::{byte, Parser};
+    ///
+    /// let enabled = byte(0x00).or(byte(0x01)).map(|b| b == 0x01);
+    /// assert_eq!(enabled.parse(&[0x01, 0xff]), Ok((true, 1)));
+    /// assert_eq!(enabled.parse(&[0x02]), Err(0));
+    /// ```
     final fn map<T, F: Fn(Self::Output) -> T>(self, f: F) -> Map<Self, F> {
         Map { parser: self, transform: f }
     }

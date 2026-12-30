@@ -1,3 +1,6 @@
+//! Convert parsed values while retaining the original byte counts and failure
+//! positions.
+
 mod map;
 
 pub use map::Map;

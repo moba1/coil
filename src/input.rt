@@ -1,6 +1,30 @@
-/// Immutable input whose positions are measured in bytes.
+//! Represent a position by the remaining input. [`Input::suffix`] advances a copy of
+//! the view while the original remains available for another attempt.
+
+/// A copyable view of input with byte-based positions.
+///
+/// Coil implements this for `&[u8]` and `&str`. Copies must refer to the same
+/// position so [`crate::Parser::or`] can retry. Custom inputs must support every
+/// offset their parsers return.
 pub trait Input: Copy {
-    /// Return the suffix at a valid byte boundary.
+    /// Return the remaining input after skipping `offset` bytes.
+    ///
+    /// Passing `0` preserves the input. Passing its length yields an empty suffix.
+    ///
+    /// # Panics
+    ///
+    /// For built-in inputs, an offset beyond the end panics. For `&str`, an offset
+    /// inside a UTF-8 scalar also panics. Use a successful parse length.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use coil::{char, Input, Parser};
+    ///
+    /// let text = "猫!";
+    /// let (_, used) = char('猫').parse(text).unwrap();
+    /// assert_eq!(text.suffix(used), "!");
+    /// ```
     fn suffix(self, offset: usize) -> Self;
 }
 

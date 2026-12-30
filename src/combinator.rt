@@ -1,3 +1,6 @@
+//! Compose parsers through [`crate::Parser`]. [`control`] determines which inputs the
+//! children see. [`transform`] converts a successful output.
+
 mod control;
 mod transform;
 

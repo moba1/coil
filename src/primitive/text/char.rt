@@ -1,6 +1,8 @@
+//! Read a single Unicode scalar, including a delimiter within a larger string.
+
 use crate::Parser;
 
-/// A single expected Unicode scalar value.
+/// A single-scalar parser built by [`char`](fn@char). Its output is a `char`.
 pub struct Char {
     expected: char,
 }
@@ -17,7 +19,22 @@ impl<'i> Parser<&'i str> for Char {
     }
 }
 
-/// Match one scalar and report its UTF-8 length in bytes.
+/// Build a [`Char`] that matches one Unicode scalar at the start of a string.
+///
+/// Use for a delimiter or a single operator. The consumed length is the UTF-8 width,
+/// from one to four bytes. A combining mark can remain after the matched scalar, even
+/// when the two display as one character. Empty input and a different first scalar
+/// both yield `Err(0)`.
+///
+/// # Examples
+///
+/// ```rust
+/// use coil::{char, Parser};
+///
+/// assert_eq!(char('猫').parse("猫!"), Ok(('猫', 3)));
+/// assert_eq!(char('e').parse("e\u{301}"), Ok(('e', 1)));
+/// assert_eq!(char('é').parse("e\u{301}"), Err(0));
+/// ```
 pub fn char(expected: char) -> Char {
     Char { expected }
 }

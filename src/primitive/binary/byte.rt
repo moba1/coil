@@ -1,6 +1,8 @@
+//! Read one known byte at the start of a binary field.
+
 use crate::Parser;
 
-/// A single expected byte.
+/// A single-byte parser built by [`byte`]. Its output is the matched `u8`.
 pub struct Byte {
     expected: u8,
 }
@@ -13,7 +15,21 @@ impl<'i> Parser<&'i [u8]> for Byte {
     }
 }
 
-/// Match one byte and return its value.
+/// Build a [`Byte`] that matches `expected` at the start of a byte slice.
+///
+/// Use for a fixed marker or a version byte. A match returns the byte and consumes
+/// exactly one byte. An empty slice or a different first byte yields `Err(0)` even if
+/// the marker occurs later.
+///
+/// # Examples
+///
+/// ```rust
+/// use coil::{byte, Parser};
+///
+/// let version = byte(0x01);
+/// assert_eq!(version.parse(&[0x01, 0xff]), Ok((0x01, 1)));
+/// assert_eq!(version.parse(&[0xff, 0x01]), Err(0));
+/// ```
 pub fn byte(expected: u8) -> Byte {
     Byte { expected }
 }

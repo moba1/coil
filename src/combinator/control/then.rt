@@ -1,6 +1,9 @@
+//! Sequence two parsers over adjacent portions of the same input.
+
 use crate::{Input, Parser};
 
-/// Two parsers applied to consecutive prefixes.
+/// A sequence built by [`Parser::then`]. The output is a pair in parsing order. A
+/// failure in the second parser includes the bytes consumed by the first.
 pub struct Then<A, B>{
     pub(crate) first: A,
     pub(crate) second: B,

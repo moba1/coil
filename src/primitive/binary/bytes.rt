@@ -1,6 +1,9 @@
+//! Recognize a fixed binary signature and borrow its bytes from the source.
+
 use crate::Parser;
 
-/// A literal borrowed from the grammar.
+/// A binary prefix parser built by [`bytes`]. Its lifetime parameter covers the
+/// pattern. The returned slice borrows from the input.
 pub struct Bytes<'a> {
     expected: &'a [u8],
 }
@@ -16,7 +19,27 @@ impl<'i> Parser<&'i [u8]> for Bytes<'_> {
     }
 }
 
-/// Borrow the exact matching prefix from the input, including empty matches.
+/// Build a [`Bytes`] that matches a fixed binary prefix.
+///
+/// Use for a file signature or protocol header. The pattern can include embedded
+/// zeros and invalid UTF-8. Success returns the matching input slice and its length
+/// without copying. An empty pattern succeeds with length `0`.
+///
+/// # Mismatches
+///
+/// The offset is the first differing byte or the input length if a matching prefix
+/// ends early.
+///
+/// # Examples
+///
+/// ```rust
+/// use coil::{bytes, Parser};
+///
+/// let signature = bytes(&[0xff, 0x00, 0x80]);
+/// let data = [0xff, 0x00, 0x80, 0x01];
+/// assert_eq!(signature.parse(&data), Ok((&data[..3], 3)));
+/// assert_eq!(signature.parse(&data[..2]), Err(2));
+/// ```
 pub fn bytes(expected: &[u8]) -> Bytes<'_> {
     Bytes { expected }
 }

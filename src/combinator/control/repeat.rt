@@ -1,6 +1,10 @@
+//! Collect matches greedily and stop if the child parser makes no progress.
+
 use crate::{Input, Parser};
 
-/// A greedy sequence with a minimum number of nonempty matches.
+/// A run of nonempty matches built by [`Parser::repeat`]. The output vector contains
+/// one value per completed match. A partially matched final attempt contributes no
+/// value.
 pub struct Repeat<P> {
     pub(crate) parser: P,
     pub(crate) minimum: usize,

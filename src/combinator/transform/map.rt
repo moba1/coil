@@ -1,6 +1,9 @@
+//! Apply a conversion only after the child parser succeeds.
+
 use crate::{Input, Parser};
 
-/// A value transformation that preserves the consumed length.
+/// A conversion built by [`Parser::map`]. The callback receives the child value. The
+/// original byte count or failure offset passes through unchanged.
 pub struct Map<P, F>{
     pub(crate) parser: P,
     pub(crate) transform: F,

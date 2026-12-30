@@ -1,6 +1,9 @@
+//! Try alternatives in order, restarting at the original position after failure.
+
 use crate::{Input, Parser};
 
-/// Ordered alternatives with the same output type.
+/// An ordered choice built by [`Parser::or`]. Both branches produce the same output
+/// type. The first success wins even if the second could consume more.
 pub struct Or<A, B>{
     pub(crate) primary: A,
     pub(crate) fallback: B,

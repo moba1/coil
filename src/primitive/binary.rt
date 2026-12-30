@@ -1,3 +1,6 @@
+//! Match raw bytes without decoding text. Use [`byte`] for a numeric marker and
+//! [`bytes`] to borrow a complete signature.
+
 mod byte;
 mod bytes;
 

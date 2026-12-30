@@ -1,4 +1,35 @@
-//! Byte and UTF-8 parsers report the length of the matched prefix or the first mismatch.
+//! Build prefix parsers for binary data and UTF-8 text.
+//!
+//! Use [`byte`] or [`bytes`] for binary fields. Use [`char`](fn@char) or [`string`] for text.
+//! Import [`Parser`] to chain operations and call [`Parser::parse`].
+//!
+//! # Examples
+//!
+//! Read a command followed by a space. The returned byte count locates the remaining
+//! argument, even when the command contains multibyte characters.
+//!
+//! ```rust
+//! use coil::{char, string, Parser};
+//!
+//! let command = string("get").or(string("取得")).then(char(' '));
+//! let input = "取得 key";
+//! let ((name, _), used) = command.parse(input).unwrap();
+//! assert_eq!(name, "取得");
+//! assert_eq!(&input[used..], "key");
+//! ```
+//!
+//! # Choosing a combinator
+//!
+//! - [`Parser::then`] keeps both results in order.
+//! - [`Parser::or`] tries alternatives in declaration order.
+//! - [`Parser::repeat`] collects nonempty matches in a vector.
+//! - [`Parser::map`] converts a successful value.
+//!
+//! # Offsets and full matches
+//!
+//! All positions are byte offsets into the input passed to `parse`. A successful
+//! prefix can leave trailing data. For a complete field, check that
+//! `used == input.len()`. A mismatch can occur at the end of the input.
 #![dialect(Rust)]
 
 mod combinator;
