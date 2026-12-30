@@ -6,16 +6,14 @@ Use x86-64 Linux with AVX2. Install [hiss 0.1.1][hiss] and the
 [3237c1496 toolchain][rattle]. Set `RATTLE_HOME` to the extracted directory
 containing `bin/` and `toolchain/` if it lives outside `~/.rattle`.
 
-Run these checks from the repository root with [rattle-lint 0.3.0][lint],
-actionlint 1.7.12 and markdownlint-cli2 0.25.0 on your path.
+For quick local feedback, you can run `hiss check` or `hiss test --unproved`
+from the repository root.
 
-```sh
-hiss check
-hiss test --unproved
-rattle-lint src
-actionlint
-markdownlint-cli2 '*.md' 'docs/**/*.md'
-```
+## Pull requests
+
+Wait until all [CI checks](.github/workflows/ci.yml) pass on the latest
+commit before merging. If a check fails, review its log and address the
+failure before merging.
 
 ## Design and tests
 
@@ -63,4 +61,3 @@ Unreleased in [the changelog](CHANGELOG.md).
 
 [hiss]: https://github.com/mikamika06/hiss/releases/tag/v0.1.1
 [rattle]: https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496
-[lint]: https://github.com/ohernandezdev/rattlekit/releases/tag/v0.3.0
