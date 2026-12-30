@@ -1,0 +1,29 @@
+use crate::Parser;
+
+/// A single expected byte.
+pub struct Byte(u8);
+
+/// Match one byte and return its value.
+pub fn byte(expected: u8) -> Byte {
+    Byte(expected)
+}
+
+impl Parser for Byte {
+    type Output = u8;
+
+    fn parse(&self, input: &[u8]) -> Result<(u8, usize), usize> {
+        if input.first() == Some(&self.0) { Ok((self.0, 1)) } else { Err(0) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{byte, Parser};
+
+    #[test]
+    fn matches_only_the_first_byte() {
+        assert_eq!(byte(b'x').parse(b"xy"), Ok((b'x', 1)));
+        assert_eq!(byte(b'x').parse(b"yx"), Err(0));
+        assert_eq!(byte(b'x').parse(b""), Err(0));
+    }
+}

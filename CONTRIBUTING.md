@@ -19,8 +19,9 @@ markdownlint-cli2 '*.md'
 
 ## Design and tests
 
-Group parsers by behavior. Put specializations under their parent category
-when it has multiple distinct implementations. Avoid forwarding layers.
+Group parsers by behavior. Keep each implementation in a child module,
+for example `sequence/then.rt`. The parent declares and exports its children.
+Avoid forwarding layers.
 Keep I/O outside parsing and prefer readable loops for input traversal.
 Document public behavior and edge cases. Reserve inline comments for
 algorithms whose reasoning is difficult to infer from the code.

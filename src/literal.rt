@@ -1,50 +1,5 @@
-use crate::Parser;
+mod byte;
+mod tag;
 
-/// A single expected byte.
-pub struct Byte(u8);
-
-/// Match one byte and return its value.
-pub fn byte(expected: u8) -> Byte {
-    Byte(expected)
-}
-
-impl Parser for Byte {
-    type Output = u8;
-
-    fn parse(&self, input: &[u8]) -> Result<(u8, usize), usize> {
-        if input.first() == Some(&self.0) { Ok((self.0, 1)) } else { Err(0) }
-    }
-}
-
-/// A literal borrowed from the grammar.
-pub struct Tag<'a>(&'a [u8]);
-
-/// Match an exact prefix, including the empty prefix.
-pub fn tag(expected: &[u8]) -> Tag<'_> {
-    Tag(expected)
-}
-
-impl Parser for Tag<'_> {
-    type Output = ();
-
-    fn parse(&self, input: &[u8]) -> Result<((), usize), usize> {
-        for i in 0..self.0.len() {
-            if input.get(i) != Some(&self.0[i]) { return Err(i); }
-        }
-        Ok(((), self.0.len()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{byte, tag, Parser};
-
-    #[test]
-    fn literal_prefixes() {
-        assert_eq!(byte(b'x').parse(b"xy"), Ok((b'x', 1)));
-        assert_eq!(byte(b'x').parse(b""), Err(0));
-        assert_eq!(tag(b"abc").parse(b"ab"), Err(2));
-        assert_eq!(tag(b"abc").parse(b"axc"), Err(1));
-        assert_eq!(tag(b"").parse(b""), Ok(((), 0)));
-    }
-}
+pub use byte::{byte, Byte};
+pub use tag::{tag, Tag};

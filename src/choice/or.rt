@@ -1,0 +1,29 @@
+use crate::Parser;
+
+/// Ordered alternatives with the same output type.
+pub struct Or<A, B>(pub(crate) A, pub(crate) B);
+
+impl<A: Parser, B: Parser<Output = A::Output>> Parser for Or<A, B> {
+    type Output = A::Output;
+
+    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize> {
+        match self.0.parse(input) {
+            Ok(value) => Ok(value),
+            Err(left) => self.1.parse(input).map_err(|right| left.max(right)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{tag, Parser};
+
+    #[test]
+    fn ordered_choice() {
+        assert_eq!(tag(b"a").or(tag(b"ab")).parse(b"ab"), Ok(((), 1)));
+        let parser = tag(b"abc").or(tag(b"ax"));
+        assert_eq!(parser.parse(b"ax"), Ok(((), 2)));
+        assert_eq!(parser.parse(b"ab"), Err(2));
+        assert_eq!(tag(b"x").or(tag(b"abc")).parse(b"ab"), Err(2));
+    }
+}
