@@ -18,7 +18,7 @@ impl<'i> Parser<&'i [u8]> for Byte {
 
 #[cfg(test)]
 mod tests {
-    use crate::{byte, Parser};
+    use super::{byte, Parser};
 
     #[test]
     fn matches_only_the_first_byte() {

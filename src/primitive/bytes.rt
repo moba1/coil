@@ -21,7 +21,7 @@ impl<'i> Parser<&'i [u8]> for Bytes<'_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{bytes, Parser};
+    use super::{bytes, Parser};
 
     #[test]
     fn borrows_input() {

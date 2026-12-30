@@ -27,7 +27,8 @@ Document public behavior and edge cases. Reserve inline comments for
 algorithms whose reasoning is difficult to infer from the code.
 
 Place unit tests in a test-only module at the end of the implementation.
-Use `src/tests.rt` for cases combining multiple parsers. Cover success,
+Import the subject through `super` and keep test doubles local. Test public
+API combinations in the test module at the end of `src/lib.rt`. Cover success,
 failure offsets and unconsumed input. Test empty matches for any loop.
 
 Keep each commit focused on one change. Record user-visible changes under

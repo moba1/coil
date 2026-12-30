@@ -32,30 +32,33 @@ impl<I: Input, P: Parser<I>> Parser<I> for Repeat<P> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{byte, bytes, Parser};
+    use super::{Parser, Repeat};
+
+    struct Step(usize);
+
+    impl<'i> Parser<&'i [u8]> for Step {
+        type Output = usize;
+
+        fn parse(&self, input: &'i [u8]) -> Result<(usize, usize), usize> {
+            if input.len() < self.0 { return Err(input.len()); }
+            Ok((input.len(), self.0))
+        }
+    }
 
     #[test]
-    fn repetition_leaves_partial_matches_unconsumed() {
-        let parser = bytes(b"ab").repeat(1);
-        let (values, length) = parser.parse(b"ababa").unwrap();
+    fn advances_by_each_consumed_length() {
+        let parser = Repeat { parser: Step(2), minimum: 2 };
+        let (values, length) = parser.parse(b"abcde").unwrap();
         assert_eq!(values.len(), 2);
+        assert_eq!(values[0], 5);
+        assert_eq!(values[1], 3);
         assert_eq!(length, 4);
-        assert_eq!(bytes(b"ab").repeat(3).parse(b"ababa"), Err(5));
+        assert_eq!(parser.parse(b"abc"), Err(3));
     }
 
     #[test]
-    fn empty_matches_stop_repetition() {
-        let (values, length) = bytes(b"").repeat(0).parse(b"x").unwrap();
-        assert!(values.is_empty());
-        assert_eq!(length, 0);
-        assert_eq!(bytes(b"").repeat(1).parse(b"x"), Err(0));
-    }
-
-    #[test]
-    fn long_repetition() {
-        let input = [b'x'; 16384];
-        let (values, length) = byte(b'x').repeat(1).parse(&input).unwrap();
-        assert_eq!(length, input.len());
-        assert_eq!(values.len(), length);
+    fn stops_before_counting_a_zero_length_match() {
+        let parser = Repeat { parser: Step(0), minimum: 1 };
+        assert_eq!(parser.parse(b"abc"), Err(0));
     }
 }

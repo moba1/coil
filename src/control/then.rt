@@ -17,13 +17,24 @@ impl<I: Input, A: Parser<I>, B: Parser<I>> Parser<I> for Then<A, B> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{byte, bytes, Parser};
+    use super::{Parser, Then};
+
+    struct Take(usize);
+
+    impl<'i> Parser<&'i [u8]> for Take {
+        type Output = &'i [u8];
+
+        fn parse(&self, input: &'i [u8]) -> Result<(Self::Output, usize), usize> {
+            if input.len() < self.0 { return Err(input.len()); }
+            Ok((&input[..self.0], self.0))
+        }
+    }
 
     #[test]
-    fn sequence_offsets() {
-        let pair = byte(b'a').then(bytes(b"bc"));
-        assert_eq!(pair.parse(b"abc!"), Ok(((b'a', &b"bc"[..]), 3)));
+    fn starts_the_second_parser_after_the_first_match() {
+        let pair = Then(Take(1), Take(2));
+        assert_eq!(pair.parse(b"abc!"), Ok(((&b"a"[..], &b"bc"[..]), 3)));
         assert_eq!(pair.parse(b"ab"), Err(2));
-        assert_eq!(pair.parse(b"z"), Err(0));
+        assert_eq!(pair.parse(b""), Err(0));
     }
 }

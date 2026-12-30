@@ -22,7 +22,7 @@ impl<'i> Parser<&'i str> for Char {
 
 #[cfg(test)]
 mod tests {
-    use crate::{char, Parser};
+    use super::{char, Parser};
 
     #[test]
     fn matches_one_scalar() {

@@ -14,13 +14,26 @@ impl<I: Input, P: Parser<I>, T, F: Fn(P::Output) -> T> Parser<I> for Map<P, F> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{bytes, Parser};
+    use super::{Map, Parser};
+
+    struct First;
+
+    impl<'i> Parser<&'i [u8]> for First {
+        type Output = u8;
+
+        fn parse(&self, input: &'i [u8]) -> Result<(u8, usize), usize> {
+            match input.first() {
+                Some(value) => Ok((*value, 1)),
+                None => Err(0),
+            }
+        }
+    }
 
     #[test]
-    fn maps_only_the_matched_prefix() {
-        let parser = bytes(b"abc").or(bytes(b"xy")).map(|prefix| prefix.last().copied());
-        assert_eq!(parser.parse(b"abc!"), Ok((Some(b'c'), 3)));
-        assert_eq!(parser.parse(b"xy!!"), Ok((Some(b'y'), 2)));
-        assert_eq!(parser.parse(b"ab"), Err(2));
+    fn transforms_the_value_and_preserves_consumption() {
+        let parser = Map(First, |value: u8| value == b'+');
+        assert_eq!(parser.parse(b"+1"), Ok((true, 1)));
+        assert_eq!(parser.parse(b"-1"), Ok((false, 1)));
+        assert_eq!(parser.parse(b""), Err(0));
     }
 }

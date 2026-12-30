@@ -22,7 +22,7 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{string, Parser};
+    use super::{string, Parser};
 
     #[test]
     fn borrows_utf8_prefix() {
