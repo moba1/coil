@@ -1,0 +1,31 @@
+use crate::Parser;
+
+/// A greedy sequence with a minimum number of nonempty matches.
+pub struct Repeat<P> {
+    pub(crate) parser: P,
+    pub(crate) minimum: usize,
+}
+
+impl<P: Parser> Parser for Repeat<P> {
+    type Output = Vec<P::Output>;
+
+    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize> {
+        let mut values = Vec::new();
+        let mut offset = 0;
+        let mismatch = loop {
+            match self.parser.parse(&input[offset..]) {
+                Ok((_, 0)) => break offset,
+                Err(at) => break offset + at,
+                Ok((value, len)) => {
+                    values.push(value);
+                    offset += len;
+                }
+            }
+        };
+        if values.len() < self.minimum {
+            Err(mismatch)
+        } else {
+            Ok((values, offset))
+        }
+    }
+}
