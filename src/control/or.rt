@@ -29,6 +29,9 @@ mod tests {
         }
     }
 
+    /// Give `Reply` two successes of different lengths. Choosing the shorter first
+    /// reply rules out longest-match selection. Then force `Err(2)` and have the
+    /// fallback check that it still receives all of `b"abc"`.
     #[test]
     fn prefers_the_first_success_and_retries_on_original_input() {
         let first = Or(Reply(Ok((1, 1))), Reply(Ok((2, 2))));
@@ -37,6 +40,8 @@ mod tests {
         assert_eq!(fallback.parse(b"abc"), Ok((2, 2)));
     }
 
+    /// Swap the same two failure offsets between the branches. Returning `Err(2)`
+    /// both times rules out always reporting the first or last failure.
     #[test]
     fn reports_the_furthest_failure() {
         assert_eq!(Or(Reply(Err(2)), Reply(Err(1))).parse(b"abc"), Err(2));

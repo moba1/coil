@@ -45,6 +45,9 @@ mod tests {
         }
     }
 
+    /// With `Step(2)` and a minimum of `2`, choose lengths `5` and `3` on either side
+    /// of the required `4` bytes. Remaining lengths `5` and `3` reveal the stride.
+    /// The shorter input must report exhaustion at `Err(3)`.
     #[test]
     fn advances_by_each_consumed_length() {
         let parser = Repeat { parser: Step(2), minimum: 2 };
@@ -56,6 +59,9 @@ mod tests {
         assert_eq!(parser.parse(b"abc"), Err(3));
     }
 
+    /// Use `Step(0)` on nonempty `b"abc"` to isolate lack of progress from end of
+    /// input. The empty success cannot satisfy the minimum of `1`, so stop with
+    /// `Err(0)`.
     #[test]
     fn stops_before_counting_a_zero_length_match() {
         let parser = Repeat { parser: Step(0), minimum: 1 };

@@ -29,6 +29,9 @@ mod tests {
         }
     }
 
+    /// Vary only the sign in `b"+1"` and `b"-1"`. The mapped Boolean must change
+    /// while consumption stays at `1` byte. Empty `b""` must propagate the failure
+    /// from `First`.
     #[test]
     fn transforms_the_value_and_preserves_consumption() {
         let parser = Map(First, |value: u8| value == b'+');

@@ -46,6 +46,9 @@ pub trait Parser<I: Input> {
 mod tests {
     use super::{byte, bytes, char, string, Parser};
 
+    /// Partition flag bytes into `0x00`, `0x01` and an unsupported value `0x02`. The
+    /// two valid branches must map to different Booleans and leave `0xff` untouched.
+    /// The invalid flag must yield `Err(0)`.
     #[test]
     fn mapped_alternatives() {
         let flag = byte(0x00).or(byte(0x01)).map(|b| b == 0x01);
@@ -54,8 +57,9 @@ mod tests {
         assert_eq!(flag.parse(&[0x02]), Err(0));
     }
 
-    /// Each scalar in `"「猫犬」!"` before `"!"` occupies `3` bytes. Preserve both animal
-    /// names and report `Err(6)` for the missing closing quote in `"「犬!"`.
+    /// Use both alternatives inside `"「猫犬」!"` to check that mapping preserves their
+    /// order and drops the quotes. Four three-byte scalars consume `12` bytes. In
+    /// `"「犬!"` the missing closing quote must fail after `6` bytes.
     #[test]
     fn composed_utf8_parsers() {
         let word = string("猫").or(string("犬")).repeat(1);
@@ -67,8 +71,9 @@ mod tests {
         assert_eq!(parser.parse("「犬!"), Err(6));
     }
 
-    /// Both inputs end in `0x02`. Mapping the last matched byte must return `0x80` or
-    /// `0x01` and exclude that suffix.
+    /// Use prefixes of different lengths with distinct final bytes and append `0x02`
+    /// to both. Mapping the full input would return the suffix. Expect `0x80` or
+    /// `0x01` and preserve `Err(2)` on truncation.
     #[test]
     fn maps_only_the_matched_prefix() {
         let parser = bytes(&[0xff, 0x00, 0x80])
@@ -79,6 +84,9 @@ mod tests {
         assert_eq!(parser.parse(&[0xff, 0x00]), Err(2));
     }
 
+    /// Make `[0xff]` a prefix of both alternatives to distinguish first success from
+    /// longest match. Change the next byte to force a retry, then reverse the order
+    /// of the deeper failure to check that `Err(2)` wins either way.
     #[test]
     fn ordered_choice() {
         let input = [0xff, 0x00];
@@ -91,6 +99,9 @@ mod tests {
         assert_eq!(bytes(&[0x01]).or(bytes(&[0xff, 0x00, 0x80])).parse(&input), Err(2));
     }
 
+    /// Follow a one-byte header `0xff` with a two-byte field and a spare `0x01`.
+    /// Check the field slice and total length, then truncate the field or change the
+    /// header to isolate second-stage `Err(2)` from first-stage `Err(0)`.
     #[test]
     fn sequence_offsets() {
         let pair = byte(0xff).then(bytes(&[0x00, 0x80]));
@@ -100,6 +111,9 @@ mod tests {
         assert_eq!(pair.parse(&[0x01]), Err(0));
     }
 
+    /// Append a lone `0xff` to two complete `[0xff, 0x00]` pairs. Vary only the
+    /// minimum. `repeat(1)` must stop at byte `4`, while `repeat(3)` reports the
+    /// missing byte at `Err(5)`.
     #[test]
     fn repetition_leaves_partial_matches_unconsumed() {
         let input = [0xff, 0x00, 0xff, 0x00, 0xff];
@@ -110,6 +124,9 @@ mod tests {
         assert_eq!(bytes(&[0xff, 0x00]).repeat(3).parse(&input), Err(5));
     }
 
+    /// Use `bytes(&[])` on nonempty input so stopping depends on zero progress.
+    /// Compare the minimum counts `0` and `1`. The same empty match must produce no
+    /// values in the first case and `Err(0)` in the second.
     #[test]
     fn empty_matches_stop_repetition() {
         let (values, length) = bytes(&[]).repeat(0).parse(&[0xff]).unwrap();
@@ -118,6 +135,9 @@ mod tests {
         assert_eq!(bytes(&[]).repeat(1).parse(&[0xff]), Err(0));
     }
 
+    /// Use `[0xff; 16384]` to exercise many iterations without a mismatch or variable
+    /// widths. One byte per match makes the input length the expected value count and
+    /// consumed length.
     #[test]
     fn long_repetition() {
         let input = [0xff; 16384];
@@ -126,8 +146,9 @@ mod tests {
         assert_eq!(values.len(), length);
     }
 
-    /// When `"👍🏻"` fails, retry `"👍🏽"` from byte `0`. Both scalars count toward the
-    /// punctuation offset in `"👍🏽?"`, giving `Err(8)`.
+    /// Choose `"👍🏻"` and `"👍🏽"` because they share a four-byte base. A modifier
+    /// mismatch must retry from byte `0`. A missing modifier fails at `4` and wrong
+    /// punctuation after both scalars fails at `8`.
     #[test]
     fn retries_a_shared_unicode_prefix_and_rebases_the_next_error() {
         let parser = string("👍🏻").or(string("👍🏽")).then(char('!'));
@@ -136,8 +157,9 @@ mod tests {
         assert_eq!(parser.parse("👍"), Err(4));
     }
 
-    /// The second `"e"` in `"e\u{301}e!"` lacks an accent. `repeat(1)` leaves it for
-    /// `char('e')`, while `repeat(2)` must yield `Err(4)`.
+    /// Follow one complete `"e\u{301}"` with an unaccented `"e"`. Compare `repeat(1)`
+    /// and `repeat(2)` to check that rollback leaves the base for `char('e')` while a
+    /// required accent fails at `Err(4)`.
     #[test]
     fn leaves_a_partial_combining_sequence_for_the_next_parser() {
         let parser = string("e\u{301}").repeat(1).then(char('e'));

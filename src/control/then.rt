@@ -30,6 +30,9 @@ mod tests {
         }
     }
 
+    /// Use unequal widths `Take(1)` and `Take(2)` on distinct bytes so overlap or a
+    /// skipped byte changes the returned slices. Leave `b"!"` untouched, then
+    /// truncate each stage to check offsets `2` and `0`.
     #[test]
     fn starts_the_second_parser_after_the_first_match() {
         let pair = Then(Take(1), Take(2));

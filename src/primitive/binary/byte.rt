@@ -20,12 +20,17 @@ impl<'i> Parser<&'i [u8]> for Byte {
 mod tests {
     use super::{byte, Parser};
 
+    /// Use the lower and upper bounds of `u8`, `0x00` and `0xff`. Appending `0x00` to
+    /// the upper bound exposes overconsumption. Both matches must return the original
+    /// value and consume exactly `1` byte.
     #[test]
     fn matches_byte_boundaries_and_consumes_one_byte() {
         assert_eq!(byte(0x00).parse(&[0x00]), Ok((0x00, 1)));
         assert_eq!(byte(0xff).parse(&[0xff, 0x00]), Ok((0xff, 1)));
     }
 
+    /// Cover both ways a prefix can be absent. In `[0x80, 0xff]` the requested `0xff`
+    /// occurs too late. In `[]` there is no first byte. Both must yield `Err(0)`.
     #[test]
     fn rejects_a_later_match_and_empty_input() {
         assert_eq!(byte(0xff).parse(&[0x80, 0xff]), Err(0));
