@@ -5,11 +5,6 @@ pub struct Char {
     expected: char,
 }
 
-/// Match one scalar and report its UTF-8 length in bytes.
-pub fn char(expected: char) -> Char {
-    Char { expected }
-}
-
 impl<'i> Parser<&'i str> for Char {
     type Output = char;
 
@@ -20,6 +15,11 @@ impl<'i> Parser<&'i str> for Char {
             Err(0)
         }
     }
+}
+
+/// Match one scalar and report its UTF-8 length in bytes.
+pub fn char(expected: char) -> Char {
+    Char { expected }
 }
 
 #[cfg(test)]

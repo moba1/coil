@@ -5,11 +5,6 @@ pub struct StringLiteral<'a> {
     expected: &'a str,
 }
 
-/// Borrow the matching prefix from the input. Fail at the first differing scalar.
-pub fn string(expected: &str) -> StringLiteral<'_> {
-    StringLiteral { expected }
-}
-
 impl<'i> Parser<&'i str> for StringLiteral<'_> {
     type Output = &'i str;
 
@@ -20,6 +15,11 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
         }
         Ok((&input[..self.expected.len()], self.expected.len()))
     }
+}
+
+/// Borrow the matching prefix from the input. Fail at the first differing scalar.
+pub fn string(expected: &str) -> StringLiteral<'_> {
+    StringLiteral { expected }
 }
 
 #[cfg(test)]
