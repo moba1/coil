@@ -1,0 +1,37 @@
+# Contributing
+
+## Development
+
+Use x86-64 Linux with AVX2. Install [hiss 0.1.1][hiss] and the
+[3237c1496 toolchain][rattle]. Set `RATTLE_HOME` to the extracted directory
+containing `bin/` and `toolchain/` if it lives outside `~/.rattle`.
+
+Run these checks from the repository root with [rattle-lint 0.3.0][lint],
+actionlint 1.7.12 and markdownlint-cli2 0.25.0 on your path.
+
+```sh
+hiss check
+hiss test --unproved
+rattle-lint src
+actionlint
+markdownlint-cli2 '*.md'
+```
+
+## Design and tests
+
+Group parsers by behavior. Put specializations under their parent category
+when it has multiple distinct implementations. Avoid forwarding layers.
+Keep I/O outside parsing and prefer readable loops for input traversal.
+Document public behavior and edge cases. Reserve inline comments for
+algorithms whose reasoning is difficult to infer from the code.
+
+Place unit tests in a test-only module at the end of the implementation.
+Use `src/tests.rt` for cases combining multiple parsers. Cover success,
+failure offsets and unconsumed input. Test empty matches for any loop.
+
+Keep each commit focused on one change. Record user-visible changes under
+Unreleased in [the changelog](CHANGELOG.md).
+
+[hiss]: https://github.com/mikamika06/hiss/releases/tag/v0.1.1
+[rattle]: https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496
+[lint]: https://github.com/ohernandezdev/rattlekit/releases/tag/v0.3.0
