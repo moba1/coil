@@ -23,13 +23,13 @@ impl<'i> Parser<&'i [u8]> for Bytes<'_> {
 mod tests {
     use super::{bytes, Parser};
 
-    /// Give the pattern `[1, 2]` and input `[1u8, 2, 3]` separate storage. Equal
-    /// contents alone could hide a copy. Compare start addresses to verify the result
+    /// Give the pattern `[0x01, 0x02]` and input `[0x01, 0x02, 0x03]` separate storage.
+    /// Equal contents alone could hide a copy. Compare start addresses to verify the result
     /// borrows the input.
     #[test]
     fn borrows_input() {
-        let input = [1u8, 2, 3];
-        let (prefix, _) = bytes(&[1, 2]).parse(&input).unwrap();
+        let input = [0x01, 0x02, 0x03];
+        let (prefix, _) = bytes(&[0x01, 0x02]).parse(&input).unwrap();
         assert!(prefix.as_ptr() == input.as_ptr());
     }
 
