@@ -54,8 +54,12 @@ the pull request template to confirm your agreement.
 Recipients may move your work to another repository, incorporate it into
 another project and redistribute it, with or without changes. They must
 follow the terms of the license they choose, including any requirements
-to preserve notices. These contribution terms grant no additional right to relicense
-your work.
+to preserve notices. These contribution terms grant no additional right
+to relicense your work.
+
+The project may move to a new repository or change maintainers, including
+when an organization takes over from an individual. Such changes do not
+affect your copyright or the licenses you have granted for your contributions.
 
 ## Organizing the code
 
