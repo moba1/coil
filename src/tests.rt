@@ -8,3 +8,28 @@ fn literal_prefixes() {
     assert_eq!(tag(b"abc").parse(b"axc"), Err(1));
     assert_eq!(tag(b"").parse(b""), Ok(((), 0)));
 }
+
+#[test]
+fn sequence_offsets() {
+    let pair = byte(b'a').then(tag(b"bc"));
+    assert_eq!(pair.parse(b"abc!"), Ok(((b'a', ()), 3)));
+    assert_eq!(pair.parse(b"ab"), Err(2));
+    assert_eq!(pair.parse(b"z"), Err(0));
+}
+
+#[test]
+fn ordered_choice() {
+    assert_eq!(tag(b"a").or(tag(b"ab")).parse(b"ab"), Ok(((), 1)));
+    let parser = tag(b"abc").or(tag(b"ax"));
+    assert_eq!(parser.parse(b"ax"), Ok(((), 2)));
+    assert_eq!(parser.parse(b"ab"), Err(2));
+    assert_eq!(tag(b"x").or(tag(b"abc")).parse(b"ab"), Err(2));
+}
+
+#[test]
+fn mapped_alternatives() {
+    let sign = byte(b'+').or(byte(b'-')).map(|b| b == b'-');
+    assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
+    assert_eq!(sign.parse(b"+1"), Ok((false, 1)));
+    assert_eq!(sign.parse(b"1"), Err(0));
+}

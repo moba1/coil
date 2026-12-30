@@ -1,0 +1,15 @@
+use crate::Parser;
+
+/// Ordered alternatives with the same output type.
+pub struct Or<A, B>(pub(crate) A, pub(crate) B);
+
+impl<A: Parser, B: Parser<Output = A::Output>> Parser for Or<A, B> {
+    type Output = A::Output;
+
+    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize> {
+        match self.0.parse(input) {
+            Ok(value) => Ok(value),
+            Err(left) => self.1.parse(input).map_err(|right| left.max(right)),
+        }
+    }
+}

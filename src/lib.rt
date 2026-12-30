@@ -1,8 +1,16 @@
 //! Byte parsers report the length of the matched prefix or the first mismatch.
 #![dialect(Rust)]
 
+mod choice;
 mod literal;
+mod sequence;
+mod transform;
+
+pub use choice::Or;
 pub use literal::{byte, tag, Byte, Tag};
+pub use sequence::Then;
+pub use transform::Map;
+
 
 /// A reusable parser. Offsets are measured in bytes from the start of the input.
 pub trait Parser {
@@ -11,6 +19,22 @@ pub trait Parser {
     /// Return the value and consumed length, or the offset of the mismatch.
     /// The consumed length must never exceed the input length.
     fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize>;
+
+    /// Parse in order and keep both values.
+    final fn then<P: Parser>(self, next: P) -> Then<Self, P> {
+        Then(self, next)
+    }
+
+    /// Try the second parser on the original input if the first fails.
+    /// When both fail, report the furthest mismatch.
+    final fn or<P: Parser<Output = Self::Output>>(self, other: P) -> Or<Self, P> {
+        Or(self, other)
+    }
+
+    /// Transform a successful value. A later failure can still backtrack.
+    final fn map<T, F: Fn(Self::Output) -> T>(self, f: F) -> Map<Self, F> {
+        Map(self, f)
+    }
 }
 
 #[cfg(test)]

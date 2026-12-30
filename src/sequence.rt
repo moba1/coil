@@ -1,0 +1,16 @@
+use crate::Parser;
+
+/// Two parsers applied to consecutive prefixes.
+pub struct Then<A, B>(pub(crate) A, pub(crate) B);
+
+impl<A: Parser, B: Parser> Parser for Then<A, B> {
+    type Output = (A::Output, B::Output);
+
+    fn parse(&self, input: &[u8]) -> Result<(Self::Output, usize), usize> {
+        let (left, n) = self.0.parse(input)?;
+        match self.1.parse(&input[n..]) {
+            Ok((right, m)) => Ok(((left, right), n + m)),
+            Err(at) => Err(n + at),
+        }
+    }
+}

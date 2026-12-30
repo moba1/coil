@@ -1,0 +1,13 @@
+use crate::Parser;
+
+/// A value transformation that preserves the consumed length.
+pub struct Map<P, F>(pub(crate) P, pub(crate) F);
+
+impl<P: Parser, T, F: Fn(P::Output) -> T> Parser for Map<P, F> {
+    type Output = T;
+
+    fn parse(&self, input: &[u8]) -> Result<(T, usize), usize> {
+        let (value, n) = self.0.parse(input)?;
+        Ok(((self.1)(value), n))
+    }
+}
