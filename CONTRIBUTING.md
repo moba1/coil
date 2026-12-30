@@ -30,9 +30,14 @@ Place unit tests in a test-only module at the end of the implementation.
 Import the subject through `super` and keep test doubles local. Test public
 API combinations in the test module at the end of `src/lib.rt`. Cover success,
 failure offsets and unconsumed input. Test empty matches for any loop.
-Partition inputs by observable behavior. Choose representative values and
-test both sides of boundaries such as changes in UTF-8 width. Avoid exhaustive
-scans in the default suite.
+
+Select cases along two axes. Cover parser behavior such as retrying a failed
+alternative, stopping a repetition and reporting offsets. Also cover data
+properties such as UTF-8 width changes, combining marks and invisible controls.
+Keep cases that expose distinct failure modes even when they follow the same
+branch. Combine the axes where they interact, such as a failed match inside
+a multi-scalar emoji followed by a retry. Use representative inputs and
+boundary values to keep the default suite fast.
 
 Keep each commit focused on one change. Record user-visible changes under
 Unreleased in [the changelog](CHANGELOG.md).

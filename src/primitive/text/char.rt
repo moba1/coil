@@ -48,4 +48,17 @@ mod tests {
         assert_eq!(char('あ').parse(""), Err(0));
         assert_eq!(char('😀').parse("😁😀"), Err(0));
     }
+
+    #[test]
+    fn matches_standalone_marks_and_invisible_scalars() {
+        assert_eq!(char('\u{301}').parse("\u{301}a"), Ok(('\u{301}', 2)));
+        assert_eq!(char('\0').parse("\0x"), Ok(('\0', 1)));
+        assert_eq!(char('a').parse("\u{feff}a"), Err(0));
+    }
+
+    #[test]
+    fn requires_the_exact_first_scalar_without_normalization() {
+        assert_eq!(char('ậ').parse("a\u{323}\u{302}"), Err(0));
+        assert_eq!(char('a').parse("a\u{323}\u{302}"), Ok(('a', 1)));
+    }
 }

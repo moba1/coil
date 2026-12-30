@@ -146,4 +146,30 @@ mod tests {
         assert_eq!(string("か\u{3099}").parse("か\u{309a}"), Err(3));
         assert_eq!(string("\u{301}").parse("\u{301}a"), Ok(("\u{301}", 2)));
     }
+
+    #[test]
+    fn preserves_the_order_of_marks_with_equal_combining_class() {
+        let parser = string("e\u{302}\u{301}");
+        assert_eq!(parser.parse("e\u{301}\u{302}"), Err(1));
+        assert_eq!(parser.parse("e\u{302}\u{300}"), Err(3));
+    }
+
+    #[test]
+    fn distinguishes_emoji_modifiers_and_regional_indicators() {
+        assert_eq!(string("👍🏻").parse("👍🏽"), Err(4));
+        assert_eq!(string("🇨🇦").parse("🇨🇭"), Err(4));
+    }
+
+    #[test]
+    fn counts_directional_isolates_in_logical_order() {
+        let parser = string("\u{2067}ب\u{2069}");
+        assert_eq!(parser.parse("\u{2067}ب!"), Err(5));
+        assert_eq!(parser.parse("\u{2067}ب\u{2069}!"), Ok(("\u{2067}ب\u{2069}", 8)));
+    }
+
+    #[test]
+    fn preserves_zero_width_characters_inside_a_word() {
+        assert_eq!(string("ab").parse("a\u{200b}b"), Err(1));
+        assert_eq!(string("a\u{200c}b").parse("a\u{200d}b"), Err(1));
+    }
 }
