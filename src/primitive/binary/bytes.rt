@@ -2,8 +2,8 @@
 
 use crate::Parser;
 
-/// A binary prefix parser built by [`bytes`]. Its lifetime parameter covers the
-/// pattern. The returned slice borrows from the input.
+/// A binary prefix parser built by [`bytes`]. The parser borrows its pattern
+/// for `'a`. The matched slice borrows from the input.
 pub struct Bytes<'a> {
     expected: &'a [u8],
 }
@@ -19,9 +19,9 @@ impl<'i> Parser<&'i [u8]> for Bytes<'_> {
     }
 }
 
-/// Build a [`Bytes`] that matches a fixed binary prefix.
+/// Build a [`Bytes`] parser for a fixed binary prefix.
 ///
-/// Use for a file signature or protocol header. The pattern can include embedded
+/// Use `bytes` for file signatures and protocol headers. The pattern can include embedded
 /// zeros and invalid UTF-8. Success returns the matching input slice and its length
 /// without copying. An empty pattern succeeds with length `0`.
 ///

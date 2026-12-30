@@ -1,5 +1,5 @@
-//! Represent a position by the remaining input. [`Input::suffix`] advances a copy of
-//! the view while the original remains available for another attempt.
+//! Advance through input with [`Input::suffix`]. The original view remains
+//! available if another parser needs to retry from the same position.
 
 /// A copyable view of input with byte-based positions.
 ///

@@ -19,9 +19,9 @@ impl<'i> Parser<&'i str> for Char {
     }
 }
 
-/// Build a [`Char`] that matches one Unicode scalar at the start of a string.
+/// Build a [`Char`] parser that matches one Unicode scalar at the start of a string.
 ///
-/// Use for a delimiter or a single operator. The consumed length is the UTF-8 width,
+/// Use `char` for delimiters or single-character operators. The consumed length is the UTF-8 width,
 /// from one to four bytes. A combining mark can remain after the matched scalar, even
 /// when the two display as one character. Empty input and a different first scalar
 /// both yield `Err(0)`.

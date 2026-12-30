@@ -6,14 +6,14 @@ use crate::input::Input;
 
 /// Match a prefix of `I` and compose reusable parsers.
 ///
-/// Import this trait for method syntax. All parsers in one chain must accept the same
-/// input type. Constructing a chain does not read the input.
+/// Import this trait to call `parse` and chain combinators. Every parser in a
+/// chain must accept the same input type. Parsing starts when you call `parse`.
 ///
 /// # Implementing a parser
 ///
 /// Define [`Parser::Output`] and [`Parser::parse`]. Both success and failure offsets
-/// must be valid boundaries for [`Input::suffix`]. Keep parsing free of external
-/// effects because a caller can retry the same input.
+/// must be valid boundaries for [`Input::suffix`]. Avoid side effects because a caller
+/// may retry a parser on the same input.
 ///
 /// # Examples
 ///
@@ -43,13 +43,14 @@ pub trait Parser<I: Input> {
     /// Match once at the beginning of `input`.
     ///
     /// `Ok((value, used))` contains the parsed value and number of bytes consumed.
-    /// Use `&input[used..]` to locate the remainder. A zero-length match is valid.
+    /// For slices and strings, `&input[used..]` is the remaining input. A match
+    /// can consume zero bytes.
     ///
     /// # Errors
     ///
     /// `Err(offset)` marks the mismatch relative to this input. An offset equal to
-    /// the input length marks a failure at the end of input. [`Parser::or`] reports
-    /// the furthest failed alternative.
+    /// the input length indicates a failure at the end of the input. If both
+    /// alternatives fail, [`Parser::or`] returns the larger offset.
     ///
     /// # Examples
     ///
@@ -67,8 +68,8 @@ pub trait Parser<I: Input> {
 
     /// Build a [`Then`] that runs `next` immediately after this parser.
     ///
-    /// Use for consecutive fields. A match returns `((left, right), used)` with both
-    /// values and their combined byte count. Chaining `a.then(b).then(c)` nests
+    /// Use `then` for adjacent fields. A match returns `Ok(((left, right), used))`
+    /// with both values and their combined byte count. Chaining `a.then(b).then(c)` nests
     /// values as `((a, b), c)`.
     ///
     /// # Errors
@@ -91,9 +92,9 @@ pub trait Parser<I: Input> {
 
     /// Build an [`Or`] that tries two parsers with the same output type.
     ///
-    /// On failure, retry `other` from the original input. The first success wins. Put
+    /// If the first parser fails, run `other` on the original input. The first success wins. Put
     /// a longer operator first when the shorter one is its prefix. A later failure in
-    /// [`Parser::then`] does not reopen a successful choice.
+    /// [`Parser::then`] does not trigger another attempt.
     ///
     /// # Errors
     ///
@@ -117,12 +118,13 @@ pub trait Parser<I: Input> {
     ///
     /// Collect the values into a `Vec` in input order. A failure or zero-byte success
     /// ends the loop and leaves that attempt unconsumed. With `minimum == 0` an empty
-    /// vector is valid. Completed matches are never given back to a following parser.
+    /// vector is valid. A later failure cannot undo a completed match.
     ///
     /// # Errors
     ///
-    /// Below the minimum, report the failed attempt's mismatch offset in the original
-    /// input. A zero-byte match reports the current position.
+    /// If fewer than `minimum` matches succeed, the error offset points to the
+    /// mismatch in the original input. A zero-byte match fails at the current
+    /// position if the minimum has yet to be met.
     ///
     /// # Examples
     ///

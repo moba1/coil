@@ -15,9 +15,9 @@ impl<'i> Parser<&'i [u8]> for Byte {
     }
 }
 
-/// Build a [`Byte`] that matches `expected` at the start of a byte slice.
+/// Build a [`Byte`] parser that matches `expected` at the start of a byte slice.
 ///
-/// Use for a fixed marker or a version byte. A match returns the byte and consumes
+/// Use `byte` for a marker or version byte. A match returns the byte and consumes
 /// exactly one byte. An empty slice or a different first byte yields `Err(0)` even if
 /// the marker occurs later.
 ///

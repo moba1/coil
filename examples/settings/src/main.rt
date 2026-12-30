@@ -114,8 +114,8 @@ mod tests {
         assert_eq!(read_document("[a]\nx=\"猫\"!").err(), Some(Location { line: 2, byte: 7 }));
     }
 
-    /// A missing header, repeated names and trailing tokens each make one
-    /// otherwise valid document ambiguous or incomplete.
+    /// Vary one rule at a time to catch missing or malformed headers, duplicate
+    /// names, trailing data and unterminated strings.
     #[test]
     fn rejects_invalid_structure() {
         for input in ["x=1", "[a", "[a]\n[a]", "[a]\nx=1\nx=2", "[a]\nx=true!", "[a]\nx=\""] {

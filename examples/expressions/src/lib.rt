@@ -38,7 +38,7 @@ impl<'i> Parser<&'i str> for Term {
 }
 
 /// Evaluate a complete expression such as `"12-6/3*2"` in left-to-right order
-/// within each precedence level. Use unsigned decimal literals without spaces.
+/// within each precedence level. Use nonnegative decimal literals without spaces.
 /// Fail at the invalid token or the operator whose calculation failed.
 pub fn evaluate(input: &str) -> Result<i64, usize> {
     let (mut value, mut used) = Term.parse(input)?;
@@ -62,7 +62,7 @@ mod tests {
     use super::evaluate;
 
     /// Multiplication changes the result of `"2+3*4"` from `20` to `14`.
-    /// Two divisions or subtractions distinguish left and right association.
+    /// Chained division and subtraction test left associativity.
     #[test]
     fn groups_by_precedence_then_folds_left() {
         assert_eq!(evaluate("2+3*4"), Ok(14));
