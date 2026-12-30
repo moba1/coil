@@ -1,0 +1,33 @@
+use crate::combinator::{Map, Or, Repeat, Then};
+use crate::input::Input;
+
+/// A reusable parser. Offsets are measured in bytes from the start of the input.
+pub trait Parser<I: Input> {
+    type Output;
+
+    /// Return the value and consumed length, or the offset of the mismatch.
+    /// The consumed length must be a valid boundary in the input.
+    fn parse(&self, input: I) -> Result<(Self::Output, usize), usize>;
+
+    /// Parse in order and keep both values.
+    final fn then<P: Parser<I>>(self, next: P) -> Then<Self, P> {
+        Then { first: self, second: next }
+    }
+
+    /// Try the second parser on the original input if the first fails.
+    /// When both fail, report the furthest mismatch.
+    final fn or<P: Parser<I, Output = Self::Output>>(self, other: P) -> Or<Self, P> {
+        Or { primary: self, fallback: other }
+    }
+
+    /// Collect consecutive matches until failure or a zero-width match.
+    /// A zero-width match never counts toward the minimum.
+    final fn repeat(self, minimum: usize) -> Repeat<Self> {
+        Repeat { parser: self, minimum }
+    }
+
+    /// Transform a successful value. A later failure can still backtrack.
+    final fn map<T, F: Fn(Self::Output) -> T>(self, f: F) -> Map<Self, F> {
+        Map { parser: self, transform: f }
+    }
+}
