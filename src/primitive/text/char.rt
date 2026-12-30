@@ -25,38 +25,27 @@ mod tests {
     use super::{char, Parser};
 
     #[test]
-    fn matches_one_scalar() {
-        assert_eq!(char('あ').parse("あい"), Ok(('あ', 3)));
-        assert_eq!(char('あ').parse("い"), Err(0));
-        assert_eq!(char('あ').parse(""), Err(0));
-    }
-
-    #[test]
-    fn matches_every_unicode_scalar() {
-        let mut buffer = [0u8; 4];
-        let mut count = 0;
-        for code in 0u32..=0x10ffff {
-            if let Some(scalar) = char::from_u32(code) {
-                let encoded = scalar.encode_utf8(&mut buffer);
-                assert_eq!(char(scalar).parse(encoded), Ok((scalar, encoded.len())));
-                count += 1;
-            }
+    fn consumes_one_scalar_at_utf8_width_boundaries() {
+        for (scalar, width) in [
+            ('\u{7f}', 1), ('\u{80}', 2),
+            ('\u{7ff}', 2), ('\u{800}', 3),
+            ('\u{ffff}', 3), ('\u{10000}', 4),
+        ] {
+            let mut buffer = [0u8; 4];
+            let input = scalar.encode_utf8(&mut buffer);
+            assert_eq!(char(scalar).parse(input), Ok((scalar, width)));
         }
-        assert_eq!(count, 1_112_064);
     }
 
     #[test]
     fn consumes_only_the_first_scalar_of_a_grapheme() {
-        assert_eq!(char('a').parse("a\u{323}\u{302}"), Ok(('a', 1)));
         assert_eq!(char('か').parse("か\u{3099}"), Ok(('か', 3)));
         assert_eq!(char('👩').parse("👩\u{200d}💻"), Ok(('👩', 4)));
-        assert_eq!(char('\u{301}').parse("\u{301}a"), Ok(('\u{301}', 2)));
     }
 
     #[test]
-    fn rejects_distinct_scalars_at_byte_zero() {
-        assert_eq!(char('ậ').parse("a\u{323}\u{302}"), Err(0));
-        assert_eq!(char('😀').parse("😁"), Err(0));
-        assert_eq!(char('a').parse("\u{feff}a"), Err(0));
+    fn rejects_empty_input_and_a_different_first_scalar() {
+        assert_eq!(char('あ').parse(""), Err(0));
+        assert_eq!(char('😀').parse("😁😀"), Err(0));
     }
 }

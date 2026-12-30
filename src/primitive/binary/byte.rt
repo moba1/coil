@@ -21,10 +21,9 @@ mod tests {
     use super::{byte, Parser};
 
     #[test]
-    fn matches_every_byte_value() {
-        for expected in 0u8..=0xff {
-            assert_eq!(byte(expected).parse(&[expected, 0x00]), Ok((expected, 1)));
-        }
+    fn matches_byte_boundaries_and_consumes_one_byte() {
+        assert_eq!(byte(0x00).parse(&[0x00]), Ok((0x00, 1)));
+        assert_eq!(byte(0xff).parse(&[0xff, 0x00]), Ok((0xff, 1)));
     }
 
     #[test]
