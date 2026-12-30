@@ -1,0 +1,47 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: mikamika06/rattleup@v1
+        with:
+          version: "3237c1496"
+          sha256: 71fce15c5c67b74e81a5236d9e5d1a3018adb6ad7244cd82bafa6cd810b3d78f
+      - name: Install hiss and rattle-lint
+        working-directory: ${{ runner.temp }}
+        run: |
+          file=hiss-x86_64-unknown-linux-musl
+          curl -fsSL "https://github.com/mikamika06/hiss/releases/download/v0.1.1/$file" -o "$file"
+          echo "55ab4b10a0fde0da02644b5d00895e40b5062a27f5655d4cc0d84653c8ea2b8c  $file" | sha256sum -c -
+          archive=rattlekit-0.3.0-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSL "https://github.com/ohernandezdev/rattlekit/releases/download/v0.3.0/$archive" -o "$archive"
+          echo "db3b18afa98cc72393158242afb5c36e895921f8f01b232e0f1f73a32c6c1c5b  $archive" | sha256sum -c -
+          tar -xzf "$archive"
+          mkdir -p tools
+          install -m 755 "$file" tools/hiss
+          install -m 755 rattlekit-*/rattle-lint tools/
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - run: rattle-lint src
+      - run: hiss check
+      - run: hiss test --unproved
+
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npx --yes markdownlint-cli2@0.25.0 '*.md'
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
