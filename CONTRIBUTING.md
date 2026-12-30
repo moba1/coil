@@ -33,6 +33,17 @@ under **Unreleased** in the [changelog](CHANGELOG.md). Before merging,
 make sure all [CI checks](.github/workflows/ci.yml) pass on the latest
 commit.
 
+## Contribution terms
+
+- You have the right to submit the contribution. If it includes third-party
+  material, identify its source and applicable license in the pull request.
+- To the extent permitted by applicable law, you agree not to exercise
+  your moral rights in your contribution against the project's maintainers,
+  contributors or users in connection with their use, modification or
+  distribution of the contribution as part of coil.
+
+You retain any copyright you hold in your contribution.
+
 ## Organizing the code
 
 Put parsers that read input directly in `src/primitive/`, grouped by input
