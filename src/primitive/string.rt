@@ -78,4 +78,82 @@ mod tests {
         assert_eq!(string("한").parse("한글"), Ok(("한", 3)));
         assert_eq!(string("한").parse("\u{1112}\u{1161}\u{11ab}"), Err(0));
     }
+
+    #[test]
+    fn handles_empty_input_and_empty_literals() {
+        assert_eq!(string("").parse(""), Ok(("", 0)));
+        assert_eq!(string("😀").parse(""), Err(0));
+    }
+
+    #[test]
+    fn stops_at_the_first_mismatch_without_searching_ahead() {
+        assert_eq!(string("abc").parse("xabc"), Err(0));
+        assert_eq!(string("abc").parse("ababc"), Err(2));
+    }
+
+    #[test]
+    fn counts_mixed_width_prefixes_at_every_boundary() {
+        let parser = string("aé猫😀");
+        assert_eq!(parser.parse("a"), Err(1));
+        assert_eq!(parser.parse("aé"), Err(3));
+        assert_eq!(parser.parse("aé猫"), Err(6));
+        assert_eq!(parser.parse("aé猫😁"), Err(6));
+        assert_eq!(parser.parse("aé猫😀"), Ok(("aé猫😀", 10)));
+    }
+
+    #[test]
+    fn borrows_from_a_nonzero_input_offset() {
+        let text = "😀é猫!";
+        let input = &text[4..];
+        let (prefix, end) = string("é猫").parse(input).unwrap();
+        assert_eq!(prefix.as_ptr(), input.as_ptr());
+        assert_eq!(&input[end..], "!");
+        assert_eq!(string("é犬").parse(input), Err(2));
+    }
+
+    #[test]
+    fn treats_embedded_nul_as_data() {
+        assert_eq!(string("a\0b").parse("a\0b!"), Ok(("a\0b", 3)));
+        assert_eq!(string("a\0b").parse("a\0c"), Err(2));
+    }
+
+    #[test]
+    fn preserves_line_endings_and_whitespace() {
+        assert_eq!(string("\r\n").parse("\r\nx"), Ok(("\r\n", 2)));
+        assert_eq!(string("\r\n").parse("\n"), Err(0));
+        assert_eq!(string(" ").parse("\u{a0}"), Err(0));
+        assert_eq!(string("x").parse("\tx"), Err(0));
+    }
+
+    #[test]
+    fn does_not_strip_a_byte_order_mark() {
+        assert_eq!(string("a").parse("\u{feff}a"), Err(0));
+        assert_eq!(string("\u{feff}a").parse("\u{feff}a"), Ok(("\u{feff}a", 4)));
+    }
+
+    #[test]
+    fn distinguishes_case_and_compatibility_forms() {
+        assert_eq!(string("A").parse("a"), Err(0));
+        assert_eq!(string("A").parse("Ａ"), Err(0));
+        assert_eq!(string("fi").parse("\u{fb01}"), Err(0));
+    }
+
+    #[test]
+    fn permits_a_prefix_to_end_before_a_variation_selector() {
+        assert_eq!(string("❤").parse("❤\u{fe0f}"), Ok(("❤", 3)));
+        assert_eq!(string("❤\u{fe0f}").parse("❤\u{fe0e}"), Err(3));
+    }
+
+    #[test]
+    fn distinguishes_emoji_modifiers_and_regional_indicators() {
+        assert_eq!(string("👍🏻").parse("👍🏽"), Err(4));
+        assert_eq!(string("🇨🇦").parse("🇨🇭"), Err(4));
+    }
+
+    #[test]
+    fn matches_scalars_around_the_surrogate_range_and_unicode_limit() {
+        let text = "\u{d7ff}\u{e000}\u{10ffff}";
+        assert_eq!(string(text).parse(text), Ok((text, 10)));
+        assert_eq!(string("\u{10ffff}").parse("\u{10fffe}"), Err(0));
+    }
 }
