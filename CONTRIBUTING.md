@@ -35,6 +35,9 @@ commit.
 
 ## Contribution terms
 
+Before submitting a pull request, read these terms and check the box in
+the pull request template to confirm your agreement.
+
 - You have the right to submit the contribution. If it includes third-party
   material, identify its source and applicable license in the pull request.
 - To the extent permitted by applicable law, you agree not to exercise
