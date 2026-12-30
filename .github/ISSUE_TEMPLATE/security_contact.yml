@@ -1,0 +1,16 @@
+name: Request a private security contact
+description: Use only if the Security tab has no private reporting option. This request is public.
+title: "Request for a private security contact"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** If available, use **Security → Report a vulnerability** instead.
+        Keep the default title. Do not include details, links, files or reproduction steps.
+  - type: checkboxes
+    id: contact
+    attributes:
+      label: Private contact request
+      options:
+        - label: Please tell me how to contact the maintainers privately.
+          required: true

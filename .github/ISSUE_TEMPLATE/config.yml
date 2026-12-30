@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/moba1/coil/security/policy
+    about: Follow the private reporting instructions. Do not post vulnerability details in a public issue.

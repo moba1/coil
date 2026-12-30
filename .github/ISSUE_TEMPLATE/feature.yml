@@ -1,0 +1,27 @@
+name: Feature request
+description: Propose a new capability or an improvement to the API.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a suspected vulnerability, use **Security → Report a vulnerability**.
+        Keep sensitive information out of this public form.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe the input you need to parse and where the current API falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should it work?
+      description: Show an example call and the result you expect, including any important edge cases.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What alternatives have you considered?
+      description: If you have a workaround, tell us what makes it difficult to use.

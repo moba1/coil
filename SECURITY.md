@@ -12,8 +12,19 @@ slice. For UTF-8 text, both must fall on character boundaries.
 
 ## Reporting a vulnerability
 
-Use GitHub's private **Report a vulnerability** option if available.
-Otherwise, open an issue asking the maintainer for a private channel.
-Keep reproduction details private until a fix is available.
-In the private report, include the commit, toolchain version, the smallest
-input that reproduces the problem and the impact you observed.
+Do not disclose vulnerability details in a public issue or pull request.
+On GitHub, open **Security** and select **Report a vulnerability**.
+If that option is unavailable, ask for a private contact channel in a
+public issue using **Request a private security contact**. Leave out all
+details of the vulnerability.
+
+## Private report template
+
+Copy these headings into the private report. Remove credentials, personal
+data and any other secrets from the example.
+
+- **Summary** — What went wrong, and which component is affected?
+- **Impact** — Who could be affected, and under what conditions?
+- **Environment** — Which coil commit, Rattle revision and platform did you use?
+- **Reproduction** — What minimal input and steps trigger the problem?
+- **Result** — What did you expect, and what happened instead?
