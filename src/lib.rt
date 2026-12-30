@@ -1,15 +1,13 @@
 //! Byte and UTF-8 parsers report the length of the matched prefix or the first mismatch.
 #![dialect(Rust)]
 
-mod control;
+mod combinator;
 mod input;
 mod primitive;
-mod transform;
 
-pub use control::{Or, Repeat, Then};
+pub use combinator::{Map, Or, Repeat, Then};
 pub use input::Input;
 pub use primitive::{byte, bytes, char, string, Byte, Bytes, Char, StringLiteral};
-pub use transform::Map;
 
 /// A reusable parser. Offsets are measured in bytes from the start of the input.
 pub trait Parser<I: Input> {

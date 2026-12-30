@@ -19,8 +19,11 @@ markdownlint-cli2 '*.md'
 
 ## Design and tests
 
-Group parsers by behavior. Keep each implementation in a child module,
-for example `control/then.rt`. The parent declares and exports its children.
+Place parsers that match input directly under `primitive/`, grouped by input
+type. Place parsers that compose other parsers under `combinator/`, grouped
+by how they combine them. For example, `combinator/control/then.rt` sequences
+two parsers and `combinator/transform/map.rt` converts a result.
+Parent modules declare and export their children.
 Avoid forwarding layers.
 Keep I/O outside parsing and prefer readable loops for input traversal.
 Document public behavior and edge cases. Reserve inline comments for
