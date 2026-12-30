@@ -29,3 +29,33 @@ impl<P: Parser> Parser for Repeat<P> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{byte, tag, Parser};
+
+    #[test]
+    fn repetition_leaves_partial_matches_unconsumed() {
+        let parser = tag(b"ab").repeat(1);
+        let (values, length) = parser.parse(b"ababa").unwrap();
+        assert_eq!(values.len(), 2);
+        assert_eq!(length, 4);
+        assert_eq!(tag(b"ab").repeat(3).parse(b"ababa"), Err(5));
+    }
+
+    #[test]
+    fn empty_matches_stop_repetition() {
+        let (values, length) = tag(b"").repeat(0).parse(b"x").unwrap();
+        assert!(values.is_empty());
+        assert_eq!(length, 0);
+        assert_eq!(tag(b"").repeat(1).parse(b"x"), Err(0));
+    }
+
+    #[test]
+    fn long_repetition() {
+        let input = [b'x'; 16384];
+        let (values, length) = byte(b'x').repeat(1).parse(&input).unwrap();
+        assert_eq!(length, input.len());
+        assert_eq!(values.len(), length);
+    }
+}

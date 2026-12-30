@@ -14,3 +14,16 @@ impl<A: Parser, B: Parser> Parser for Then<A, B> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{byte, tag, Parser};
+
+    #[test]
+    fn sequence_offsets() {
+        let pair = byte(b'a').then(tag(b"bc"));
+        assert_eq!(pair.parse(b"abc!"), Ok(((b'a', ()), 3)));
+        assert_eq!(pair.parse(b"ab"), Err(2));
+        assert_eq!(pair.parse(b"z"), Err(0));
+    }
+}
