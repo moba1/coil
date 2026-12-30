@@ -38,14 +38,18 @@ commit.
 Before submitting a pull request, read these terms and check the box in
 the pull request template to confirm your agreement.
 
-- You have the right to submit the contribution. If it includes third-party
-  material, identify its source and applicable license in the pull request.
-- To the extent permitted by applicable law, you agree not to exercise
-  your moral rights in your contribution against the project's maintainers,
-  contributors or users in connection with their use, modification or
-  distribution of the contribution as part of coil.
-
-You retain any copyright you hold in your contribution.
+- You have the right to submit your contribution under these terms and
+  have obtained any necessary permissions, including from your employer.
+- You license your work under both the [MIT License](LICENSE-MIT) and the
+  [Apache License, Version 2.0](LICENSE-APACHE). Recipients may choose either
+  license. You retain any copyright you hold in your work.
+- If you include third-party material, identify its source and license in
+  the pull request, preserve required notices and confirm that its terms
+  allow its inclusion in coil under this licensing arrangement.
+- To the extent permitted by applicable law, you agree not to assert your
+  moral rights in your work against maintainers, contributors or users
+  of coil only to the extent necessary for them to exercise the rights
+  granted under either license.
 
 ## Organizing the code
 
