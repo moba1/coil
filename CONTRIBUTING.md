@@ -14,7 +14,7 @@ hiss check
 hiss test --unproved
 rattle-lint src
 actionlint
-markdownlint-cli2 '*.md'
+markdownlint-cli2 '*.md' 'docs/**/*.md'
 ```
 
 ## Design and tests

@@ -43,5 +43,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npx --yes markdownlint-cli2@0.25.0 '*.md'
+      - run: npx --yes markdownlint-cli2@0.25.0 '*.md' 'docs/**/*.md'
       - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
