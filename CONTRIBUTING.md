@@ -46,10 +46,16 @@ the pull request template to confirm your agreement.
 - If you include third-party material, identify its source and license in
   the pull request, preserve required notices and confirm that its terms
   allow its inclusion in coil under this licensing arrangement.
-- To the extent permitted by applicable law, you agree not to assert your
-  moral rights in your work against maintainers, contributors or users
-  of coil only to the extent necessary for them to exercise the rights
-  granted under either license.
+- Where applicable law permits, you agree not to assert your moral rights
+  in your work against coil maintainers, contributors or users. This
+  commitment applies only to the extent necessary for them to exercise
+  the rights granted under either license.
+
+Recipients may move your work to another repository, incorporate it into
+another project and redistribute it, with or without changes. They must
+follow the terms of the license they choose, including any requirements
+to preserve notices. These contribution terms grant no additional right to relicense
+your work.
 
 ## Organizing the code
 
