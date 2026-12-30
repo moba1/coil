@@ -1,8 +1,8 @@
 # coil
 
-Coil is a parser combinator library for Rattle. Combine small parsers to
-read binary headers or UTF-8 text, then use the byte count to find the
-remaining input.
+Coil is a parser combinator library for Rattle. Build parsers for binary
+data and UTF-8 text from small, reusable parts. Each match returns a
+value and the number of bytes consumed.
 
 For example, this parser accepts `get` or `put` followed by a space and
 leaves the filename for the caller.
@@ -24,17 +24,28 @@ fn main() {
 
 ## Quick start
 
-With [hiss and Rattle](CONTRIBUTING.md#development) installed, run
-`hiss new demo` beside the `coil` checkout. Add this line under
-`[dependencies]` in `demo/Hiss.toml`.
+[Set up the toolchain](CONTRIBUTING.md#development). From the root of
+your `coil` checkout, create a project alongside it.
+
+```sh
+mise exec -- hiss -C .. new demo
+```
+
+Add this line under `[dependencies]` in `../demo/Hiss.toml`.
 
 ```toml
 coil = { path = "../coil" }
 ```
 
-Copy the example into `demo/src/main.rt` and run `hiss run --unproved`
-from `demo/`. Both assertions should pass. Coil is experimental and
-builds without checked proofs.
+Replace `../demo/src/main.rt` with the example above. Run it from the
+`coil` directory so mise picks up the project’s tool versions.
+
+```sh
+mise exec -- hiss -C ../demo run --unproved
+```
+
+The program exits silently if both assertions pass. Coil is experimental.
+This build skips formal verification.
 
 [Examples](examples/README.md) · [User guide](docs/guide.md) ·
 [Parser API](src/parser.rt) ·

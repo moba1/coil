@@ -4,13 +4,14 @@
 
 ### Added
 
-- Match byte and literal prefixes with byte offsets on failure.
-- Compose parsers with `then`, `or`, `map` and iterative `repeat`.
-- Match UTF-8 scalars with `char` and borrow string prefixes with `string`.
+- Match binary data with `byte` and `bytes`, or UTF-8 text with `char` and
+  `string`. Both `bytes` and `string` borrow the matched prefix from the input.
+- Compose parsers with `then`, `or`, `repeat` and `map`.
+- Try the [examples](examples/README.md) for integer arithmetic, operator
+  precedence and configuration files.
 
 ### Changed
 
-- Replace `tag` with `bytes`. Callers now receive the matched input slice
-  instead of `()`.
-- Implement `Parser<I>` with the input type your parser accepts. For UTF-8
-  input, return byte offsets on character boundaries.
+- `bytes` replaces `tag` and returns the matched slice instead of `()`.
+- Custom parsers now implement `Parser<I>` for their input type. For UTF-8
+  text, byte counts and error offsets must fall on character boundaries.

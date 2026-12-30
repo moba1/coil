@@ -1,8 +1,8 @@
 # Parsing with coil
 
 Start with the [runnable example](../README.md#quick-start).
-The examples below are independent. Each shows the imports and the code
-to run inside a function.
+Try each example separately. Put the `use` statement at module scope and
+run the rest of the snippet inside `main`.
 
 ## Choose what to read
 
@@ -36,13 +36,15 @@ assert_eq!(&packet[used..], &[0x80]);
 assert_eq!(header.parse(&[0xff, 0x00, 0x02]), Err(2));
 ```
 
-The invalid flag starts at byte `2` of the packet. The offset includes
-the signature. The payload may contain arbitrary bytes.
+In the last assertion, the invalid flag `0x02` follows the two-byte
+signature, so the parser reports `Err(2)`. The parser leaves the payload
+untouched.
 
 ## Decide whether the whole input must match
 
-A successful parse returns `Ok((value, used))`. For a complete field,
-require `used == input.len()`. For a prefix, keep `&input[used..]`.
+A successful parse returns `Ok((value, used))`. To match the entire
+input, check that `used == input.len()`. To continue parsing, pass
+`&input[used..]` to the next parser.
 
 ```rust
 use coil::{string, Parser};
@@ -79,10 +81,10 @@ assert_eq!(record.parse(";"), Err(0));
 ```
 
 Use `repeat(0)` if an empty list is valid. A failed or empty attempt ends
-repetition without consuming that attempt. Completed matches stay consumed.
+repetition. Only complete, nonempty matches count toward the byte total.
 The vector stores borrowed names, so the original text must remain available.
 
-## Extend a parser
+## Implement a custom parser
 
 See [the Parser trait](../src/parser.rt) for a custom parser example and
 [the Input trait](../src/input.rt) for valid byte boundaries. The API

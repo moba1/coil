@@ -1,63 +1,82 @@
-# Contributing
+# Contributing to coil
 
 ## Development
 
-Use x86-64 Linux with AVX2. Install [hiss 0.1.1][hiss] and the
-[3237c1496 toolchain][rattle]. Set `RATTLE_HOME` to the extracted directory
-containing `bin/` and `toolchain/` if it lives outside `~/.rattle`.
+Use x86-64 Linux with AVX2. Install [mise](https://mise.jdx.dev/) and
+the [Rattle toolchain for revision 3237c1496][rattle]. If you install
+Rattle outside `~/.rattle`, set `RATTLE_HOME` to the directory containing
+`bin/` and `toolchain/`.
 
-For quick local feedback, you can run `hiss check` or `hiss test --unproved`
-from the repository root.
+Review [mise.toml](mise.toml), then run these commands from the
+repository root. They install the same versions of hiss, prek and the
+linters that CI uses.
+
+```sh
+mise trust
+mise install --locked
+```
+
+## Running checks
+
+Run `mise exec -- prek run --all-files` to run the full CI suite locally.
+To check staged files automatically on commit, run
+`mise exec -- prek install` once. Installing the Git hook is optional.
+
+The [root configuration](prek.toml) covers shared checks and library tests.
+Each example defines its own hooks. Run `mise exec -- prek list` to see
+which checks apply to each project.
 
 ## Pull requests
 
-Wait until all [CI checks](.github/workflows/ci.yml) pass on the latest
-commit before merging. If a check fails, review its log and address the
-failure before merging.
+Keep each commit focused on one change. Document user-visible changes
+under **Unreleased** in the [changelog](CHANGELOG.md). Before merging,
+make sure all [CI checks](.github/workflows/ci.yml) pass on the latest
+commit.
 
-## Design and tests
+## Organizing the code
 
-Place parsers that match input directly under `primitive/`, grouped by input
-type. Place parsers that compose other parsers under `combinator/`, grouped
-by how they combine them. For example, `combinator/control/then.rt` sequences
-two parsers and `combinator/transform/map.rt` converts a result.
-Parent modules declare and export their children.
-Avoid forwarding layers.
-Keep I/O outside parsing and prefer readable loops for input traversal.
-Start each module with `//!` explaining its role. Use `///` on public items.
-Describe what the parser accepts, what it returns, how it reports failures
-and which edge cases affect callers. Include a standalone example with
-imports from `coil` and assertions for the behavior being illustrated.
-Reserve inline comments for algorithms that are difficult to follow.
+Put parsers that read input directly in `src/primitive/`, grouped by input
+type. Put parsers that combine other parsers in `src/combinator/`, grouped
+by behavior. For example, `control/then.rt` sequences two parsers and
+`transform/map.rt` converts a value.
 
-Keep each type definition next to its implementations, including test doubles.
-Put standalone constructors after the implementations and the test module
-last. Combinator methods stay on the `Parser` trait.
+Use parent modules to declare and re-export their children. Keep I/O
+outside the parser. Prefer loops for input traversal and explain any
+algorithm whose reasoning is hard to follow from the code.
 
-Place unit tests in a test-only module at the end of the implementation.
-Import the subject through `super` and keep test doubles local. Test public
-API combinations in the test module at the end of `src/lib.rt`. Cover success,
-failure offsets and unconsumed input. Test empty matches for any loop.
+Keep each type next to its implementations, including test doubles.
+Place standalone constructors after the implementations and the test
+module last. Define the methods for composing parsers on `Parser`.
 
-Give each test a short docstring. State the behavior under test, why the
-chosen inputs distinguish it from a plausible failure, and what result
-would expose that failure. Explain the selection method through the data.
-For example, swapping two failure offsets tests whether branch order affects
-which error wins. Derive nonobvious offsets from the input.
+## Documenting the API
 
-Wrap test literals, Unicode code points and expected values in backticks.
+Use `//!` to describe each module and `///` to document public items.
+Explain what the parser matches, what it returns and where it reports
+errors. Show a use case and any edge cases that might surprise callers.
+Include a self-contained example that imports from `coil` and checks
+the result.
+
+## Writing tests
+
+Keep unit tests in the implementation file. Import the type or function
+under test through `super` and define any test doubles locally. Test
+combinations of public APIs in the test module at the end of `src/lib.rt`.
+
+Cover both parser behavior and input characteristics. For example, a
+failed match inside a multi-scalar emoji can reveal whether a retry
+starts at the correct byte. Check the unconsumed input as well as the
+result. Test how loops handle empty matches.
+
+Choose representative inputs and boundary values. Keep cases that
+expose different failure modes even when they follow the same branch.
+Avoid exhaustive scans in the default suite.
+
+Give each test a short docstring explaining what it checks, why you chose
+the inputs and how the expected result detects a bug. For example, swapping
+two failure offsets tests whether branch order affects which error wins.
+Explain how you calculated any nonobvious byte offsets.
+
+Wrap literals, Unicode code points and expected values in backticks.
 Keep the quotes and escapes used in the test, such as `"a\0b"`.
 
-Select cases along two axes. Cover parser behavior such as retrying a failed
-alternative, stopping a repetition and reporting offsets. Also cover data
-properties such as UTF-8 width changes, combining marks and invisible controls.
-Keep cases that expose distinct failure modes even when they follow the same
-branch. Combine the axes where they interact, such as a failed match inside
-a multi-scalar emoji followed by a retry. Use representative inputs and
-boundary values to keep the default suite fast.
-
-Keep each commit focused on one change. Record user-visible changes under
-Unreleased in [the changelog](CHANGELOG.md).
-
-[hiss]: https://github.com/mikamika06/hiss/releases/tag/v0.1.1
 [rattle]: https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496
