@@ -1,0 +1,59 @@
+//! Evaluate one binary operation on decimal integers.
+#![dialect(Rust)]
+
+use coil::{char, Parser};
+
+struct Integer;
+
+impl<'i> Parser<&'i str> for Integer {
+    type Output = i64;
+
+    fn parse(&self, input: &'i str) -> Result<(i64, usize), usize> {
+        let end = input.bytes().take_while(|b| b.is_ascii_digit()).count();
+        let value = input[..end].parse::<i64>().map_err(|_| 0usize)?;
+        Ok((value, end))
+    }
+}
+
+fn calculate(input: &str) -> Result<i64, usize> {
+    let operator = char('+').or(char('-')).or(char('*')).or(char('/'));
+    let expression = Integer.then(operator).then(Integer);
+    let (((left, op), right), used) = expression.parse(input)?;
+    if used != input.len() { return Err(used); }
+
+    let result = match op {
+        '+' => left.checked_add(right),
+        '-' => left.checked_sub(right),
+        '*' => left.checked_mul(right),
+        '/' => left.checked_div(right),
+        _ => unreachable!(),
+    };
+    result.ok_or(input.len())
+}
+
+fn main() {
+    assert_eq!(calculate("12+3"), Ok(15));
+    assert_eq!(calculate("2-7"), Ok(-5));
+    assert_eq!(calculate("6*7"), Ok(42));
+    assert_eq!(calculate("7/2"), Ok(3));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::calculate;
+
+    /// Truncate the right side of `"12+3"` or append a second operation.
+    /// The first missing or unconsumed byte identifies the syntax error.
+    #[test]
+    fn requires_exactly_one_operation() {
+        assert_eq!(calculate("12+"), Err(3));
+        assert_eq!(calculate("12+3*4"), Err(4));
+    }
+
+    /// Division by zero and adding one to `i64::MAX` both fail after parsing.
+    #[test]
+    fn rejects_undefined_results() {
+        assert!(calculate("1/0").is_err());
+        assert!(calculate("9223372036854775807+1").is_err());
+    }
+}
