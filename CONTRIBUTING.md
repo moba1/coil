@@ -26,8 +26,11 @@ two parsers and `combinator/transform/map.rt` converts a result.
 Parent modules declare and export their children.
 Avoid forwarding layers.
 Keep I/O outside parsing and prefer readable loops for input traversal.
-Document public behavior and edge cases. Reserve inline comments for
-algorithms whose reasoning is difficult to infer from the code.
+Start each module with `//!` explaining its role. Use `///` on public items.
+Describe what the parser accepts, what it returns, how it reports failures
+and which edge cases affect callers. Include a standalone example with
+imports from `coil` and assertions for the behavior being illustrated.
+Reserve inline comments for algorithms that are difficult to follow.
 
 Keep each type definition next to its implementations, including test doubles.
 Put standalone constructors after the implementations and the test module
