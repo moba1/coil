@@ -54,6 +54,8 @@ mod tests {
         assert_eq!(flag.parse(&[0x02]), Err(0));
     }
 
+    /// Each quote and animal occupies three bytes. Check that nesting preserves the
+    /// animal names and reports a missing closing quote at its byte offset.
     #[test]
     fn composed_utf8_parsers() {
         let word = string("猫").or(string("犬")).repeat(1);
@@ -65,6 +67,8 @@ mod tests {
         assert_eq!(parser.parse("「犬!"), Err(6));
     }
 
+    /// Both inputs end in an extra byte. Mapping the last byte must read the end of the
+    /// matched prefix, excluding that suffix.
     #[test]
     fn maps_only_the_matched_prefix() {
         let parser = bytes(&[0xff, 0x00, 0x80])
@@ -122,6 +126,8 @@ mod tests {
         assert_eq!(values.len(), length);
     }
 
+    /// The first skin tone fails after the thumb. Retry from byte zero and count both
+    /// four-byte scalars before checking punctuation.
     #[test]
     fn retries_a_shared_unicode_prefix_and_rebases_the_next_error() {
         let parser = string("👍🏻").or(string("👍🏽")).then(char('!'));
@@ -130,6 +136,8 @@ mod tests {
         assert_eq!(parser.parse("👍"), Err(4));
     }
 
+    /// The second e lacks an acute accent. A satisfied repeat must leave it available,
+    /// while a required second match fails just after it.
     #[test]
     fn leaves_a_partial_combining_sequence_for_the_next_parser() {
         let parser = string("e\u{301}").repeat(1).then(char('e'));

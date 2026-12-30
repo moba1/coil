@@ -31,6 +31,10 @@ Import the subject through `super` and keep test doubles local. Test public
 API combinations in the test module at the end of `src/lib.rt`. Cover success,
 failure offsets and unconsumed input. Test empty matches for any loop.
 
+When a fixture is hard to read, add a short test docstring explaining the
+input feature, the expected behavior and how any nonobvious byte offset
+is derived. Use the test name alone when it conveys all three.
+
 Select cases along two axes. Cover parser behavior such as retrying a failed
 alternative, stopping a repetition and reporting offsets. Also cover data
 properties such as UTF-8 width changes, combining marks and invisible controls.
