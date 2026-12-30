@@ -31,10 +31,13 @@ mod tests {
     }
 
     #[test]
-    fn matches_exact_prefixes() {
-        assert_eq!(bytes(b"abc").parse(b"abcd"), Ok((&b"abc"[..], 3)));
-        assert_eq!(bytes(b"abc").parse(b"ab"), Err(2));
-        assert_eq!(bytes(b"abc").parse(b"axc"), Err(1));
-        assert_eq!(bytes(b"").parse(b""), Ok((&b""[..], 0)));
+    fn matches_binary_prefixes_without_utf8_validation() {
+        let parser = bytes(&[0xff, 0x00, 0x80]);
+        let input = [0xff, 0x00, 0x80, 0x01];
+        assert_eq!(parser.parse(&input), Ok((&input[..3], 3)));
+        assert_eq!(parser.parse(&input[..2]), Err(2));
+        assert_eq!(parser.parse(&[0xff, 0x01, 0x80]), Err(1));
+        assert_eq!(bytes(&[]).parse(&input), Ok((&input[..0], 0)));
+        assert_eq!(bytes(&[]).parse(&[]), Ok((&input[..0], 0)));
     }
 }

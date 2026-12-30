@@ -67,44 +67,51 @@ mod tests {
 
     #[test]
     fn maps_only_the_matched_prefix() {
-        let parser = bytes(b"abc").or(bytes(b"xy")).map(|prefix| prefix.last().copied());
-        assert_eq!(parser.parse(b"abc!"), Ok((Some(b'c'), 3)));
-        assert_eq!(parser.parse(b"xy!!"), Ok((Some(b'y'), 2)));
-        assert_eq!(parser.parse(b"ab"), Err(2));
+        let parser = bytes(&[0xff, 0x00, 0x80])
+            .or(bytes(&[0xfe, 0x01]))
+            .map(|prefix| prefix.last().copied());
+        assert_eq!(parser.parse(&[0xff, 0x00, 0x80, 0x02]), Ok((Some(0x80), 3)));
+        assert_eq!(parser.parse(&[0xfe, 0x01, 0x02]), Ok((Some(0x01), 2)));
+        assert_eq!(parser.parse(&[0xff, 0x00]), Err(2));
     }
 
     #[test]
     fn ordered_choice() {
-        assert_eq!(bytes(b"a").or(bytes(b"ab")).parse(b"ab"), Ok((&b"a"[..], 1)));
-        let parser = bytes(b"abc").or(bytes(b"ax"));
-        assert_eq!(parser.parse(b"ax"), Ok((&b"ax"[..], 2)));
-        assert_eq!(parser.parse(b"ab"), Err(2));
-        assert_eq!(bytes(b"x").or(bytes(b"abc")).parse(b"ab"), Err(2));
+        let input = [0xff, 0x00];
+        let first = bytes(&[0xff]).or(bytes(&input));
+        assert_eq!(first.parse(&input), Ok((&input[..1], 1)));
+        let parser = bytes(&[0xff, 0x00, 0x80]).or(bytes(&[0xff, 0x01]));
+        let fallback = [0xff, 0x01];
+        assert_eq!(parser.parse(&fallback), Ok((&fallback[..], 2)));
+        assert_eq!(parser.parse(&input), Err(2));
+        assert_eq!(bytes(&[0x01]).or(bytes(&[0xff, 0x00, 0x80])).parse(&input), Err(2));
     }
 
     #[test]
     fn sequence_offsets() {
-        let pair = byte(b'a').then(bytes(b"bc"));
-        assert_eq!(pair.parse(b"abc!"), Ok(((b'a', &b"bc"[..]), 3)));
-        assert_eq!(pair.parse(b"ab"), Err(2));
-        assert_eq!(pair.parse(b"z"), Err(0));
+        let pair = byte(0xff).then(bytes(&[0x00, 0x80]));
+        let input = [0xff, 0x00, 0x80, 0x01];
+        assert_eq!(pair.parse(&input), Ok(((0xff, &input[1..3]), 3)));
+        assert_eq!(pair.parse(&input[..2]), Err(2));
+        assert_eq!(pair.parse(&[0x01]), Err(0));
     }
 
     #[test]
     fn repetition_leaves_partial_matches_unconsumed() {
-        let parser = bytes(b"ab").repeat(1);
-        let (values, length) = parser.parse(b"ababa").unwrap();
+        let input = [0xff, 0x00, 0xff, 0x00, 0xff];
+        let parser = bytes(&[0xff, 0x00]).repeat(1);
+        let (values, length) = parser.parse(&input).unwrap();
         assert_eq!(values.len(), 2);
         assert_eq!(length, 4);
-        assert_eq!(bytes(b"ab").repeat(3).parse(b"ababa"), Err(5));
+        assert_eq!(bytes(&[0xff, 0x00]).repeat(3).parse(&input), Err(5));
     }
 
     #[test]
     fn empty_matches_stop_repetition() {
-        let (values, length) = bytes(b"").repeat(0).parse(b"x").unwrap();
+        let (values, length) = bytes(&[]).repeat(0).parse(&[0xff]).unwrap();
         assert!(values.is_empty());
         assert_eq!(length, 0);
-        assert_eq!(bytes(b"").repeat(1).parse(b"x"), Err(0));
+        assert_eq!(bytes(&[]).repeat(1).parse(&[0xff]), Err(0));
     }
 
     #[test]

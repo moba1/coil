@@ -14,11 +14,12 @@ assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
 | Parser | Input | Output |
 | --- | --- | --- |
 | `byte(b'x')` | `&[u8]` | `u8` |
-| `bytes(b"abc")` | `&[u8]` | `&[u8]` |
+| `bytes(&[0xff, 0x00, 0x80])` | `&[u8]` | `&[u8]` |
 | `char('猫')` | `&str` | `char` |
 | `string("日本")` | `&str` | `&str` |
 
 `bytes` and `string` borrow the matched prefix directly from the input.
+`bytes` accepts arbitrary bytes, including invalid UTF-8 and embedded zeros.
 `char` matches one Unicode scalar. String mismatches point to the start
 of the first differing scalar or the end of a truncated input.
 
