@@ -1,5 +1,9 @@
 mod byte;
 mod bytes;
+mod char;
+mod string;
 
 pub use byte::{byte, Byte};
 pub use bytes::{bytes, Bytes};
+pub use char::{char, Char};
+pub use string::{string, StringLiteral};

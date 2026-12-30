@@ -1,7 +1,7 @@
 # coil
 
-Compose byte parsers in Rattle. Each parser matches a prefix of an immutable
-byte slice. Success returns a value and the number of bytes consumed.
+Compose Rattle parsers over byte slices or UTF-8 strings. Each parser
+Success returns the matched prefix length in bytes alongside the value.
 Failure returns a zero-based byte offset relative to the supplied slice.
 
 ```rust
@@ -11,7 +11,26 @@ let sign = byte(b'+').or(byte(b'-')).map(|b| b == b'-');
 assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
 ```
 
-- `byte(b'x')` returns the matched byte. `tag(b"abc")` returns `()`.
+| Parser | Input | Output |
+| --- | --- | --- |
+| `byte(b'x')` | `&[u8]` | `u8` |
+| `bytes(b"abc")` | `&[u8]` | `&[u8]` |
+| `char('猫')` | `&str` | `char` |
+| `string("日本")` | `&str` | `&str` |
+
+`bytes` and `string` borrow the matched prefix directly from the input.
+`char` matches one Unicode scalar. String mismatches point to the start
+of the first differing scalar or the end of a truncated input.
+
+```rust
+use coil::{char, string, Parser};
+
+let parser = char('猫').then(string("です"));
+assert_eq!(parser.parse("猫です。"), Ok((('猫', "です"), 9)));
+```
+
+## Combining parsers
+
 - `a.then(b)` keeps both values and adjusts offsets to the original input.
 - `a.or(b)` takes the first success. Both failures report the furthest offset.
 - `p.map(f)` changes the value. Keep callbacks pure because an enclosing

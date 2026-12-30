@@ -5,7 +5,8 @@ for security decisions or processing untrusted input in production.
 
 Repetition allocates a vector and ordered alternatives may rescan input.
 Bound input sizes and memory use. Custom parsers must return consumed lengths
-and failure offsets within the supplied slice.
+and failure offsets within the supplied slice. For UTF-8 input, both must
+fall on character boundaries.
 
 ## Reporting a vulnerability
 

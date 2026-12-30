@@ -1,0 +1,33 @@
+use crate::Parser;
+
+/// A single expected Unicode scalar value.
+pub struct Char(char);
+
+/// Match one scalar and report its UTF-8 length in bytes.
+pub fn char(expected: char) -> Char {
+    Char(expected)
+}
+
+impl<'i> Parser<&'i str> for Char {
+    type Output = char;
+
+    fn parse(&self, input: &'i str) -> Result<(char, usize), usize> {
+        if input.chars().next() == Some(self.0) {
+            Ok((self.0, self.0.len_utf8()))
+        } else {
+            Err(0)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{char, Parser};
+
+    #[test]
+    fn matches_one_scalar() {
+        assert_eq!(char('あ').parse("あい"), Ok(('あ', 3)));
+        assert_eq!(char('あ').parse("い"), Err(0));
+        assert_eq!(char('あ').parse(""), Err(0));
+    }
+}

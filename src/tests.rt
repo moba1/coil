@@ -1,4 +1,4 @@
-use crate::{byte, Parser};
+use crate::{byte, char, string, Parser};
 
 #[test]
 fn mapped_alternatives() {
@@ -6,4 +6,15 @@ fn mapped_alternatives() {
     assert_eq!(sign.parse(b"-1"), Ok((true, 1)));
     assert_eq!(sign.parse(b"+1"), Ok((false, 1)));
     assert_eq!(sign.parse(b"1"), Err(0));
+}
+
+#[test]
+fn composed_utf8_parsers() {
+    let word = string("猫").or(string("犬")).repeat(1);
+    let parser = char('「').then(word).then(char('」')).map(|pair| pair.0.1);
+    let (words, length) = parser.parse("「猫犬」!").unwrap();
+    assert_eq!(length, 12);
+    assert_eq!(words[0], "猫");
+    assert_eq!(words[1], "犬");
+    assert_eq!(parser.parse("「犬!"), Err(6));
 }

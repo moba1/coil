@@ -1,0 +1,42 @@
+use crate::Parser;
+
+/// An exact UTF-8 literal borrowed from the grammar.
+pub struct StringLiteral<'a>(&'a str);
+
+/// Borrow the matching prefix from the input. Fail at the first differing scalar.
+pub fn string(expected: &str) -> StringLiteral<'_> {
+    StringLiteral(expected)
+}
+
+impl<'i> Parser<&'i str> for StringLiteral<'_> {
+    type Output = &'i str;
+
+    fn parse(&self, input: &'i str) -> Result<(Self::Output, usize), usize> {
+        let mut actual = input.chars();
+        for (offset, expected) in self.0.char_indices() {
+            if actual.next() != Some(expected) { return Err(offset); }
+        }
+        Ok((&input[..self.0.len()], self.0.len()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{string, Parser};
+
+    #[test]
+    fn borrows_utf8_prefix() {
+        let input = "日本語";
+        let (prefix, length) = string("日本").parse(input).unwrap();
+        assert_eq!(prefix, "日本");
+        assert_eq!(length, 6);
+        assert!(prefix.as_ptr() == input.as_ptr());
+        assert_eq!(string("").parse(input), Ok(("", 0)));
+    }
+
+    #[test]
+    fn reports_scalar_boundaries() {
+        assert_eq!(string("あい").parse("あう"), Err(3));
+        assert_eq!(string("あい").parse("あ"), Err(3));
+    }
+}
