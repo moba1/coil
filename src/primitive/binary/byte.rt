@@ -10,23 +10,21 @@ pub struct Byte {
 impl<'i> Parser<&'i [u8]> for Byte {
     type Output = u8;
 
-    fn parse(&self, input: &'i [u8]) -> Result<(u8, usize), usize> {
-        match_byte(input, self.expected)
-    }
-}
+    // A matching first byte consumes one byte. Otherwise parsing fails at zero.
+    //   first(input) = Some(expected) ⇒ result = Ok((expected, 1))
+    //   first(input) ≠ Some(expected) ⇒ result = Err(0)
+    ghost parse_gives = {
+        λ parser input result.
+            (specs.HasAt input.now 0 parser.expected → result ≡ Ok (parser.expected, 1))
+            × (¬ specs.HasAt input.now 0 parser.expected → result ≡ Err 0)
+    };
 
-#[total]
-fn match_byte(input: &[u8], expected: u8) -> Result<(u8, usize), usize>
-    // A matching first byte returns the expected value and consumes one byte.
-    //   len(input) > 0 ∧ input[0] = expected ⇒ result = Ok((expected, 1))
-    ensures { specs.HasAt input.now 0 expected → result ≡ Ok (expected, 1) }
-    // Empty input or a different first byte causes failure at offset zero.
-    //   len(input) = 0 ∨ (len(input) > 0 ∧ input[0] ≠ expected) ⇒ result = Err(0)
-    ensures { ¬ specs.HasAt input.now 0 expected → result ≡ Err 0 }
-{
-    match input.first() {
-        Some(b) if *b == expected => Ok((expected, 1)),
-        _ => Err(0),
+    #[total]
+    fn parse(&self, input: &'i [u8]) -> Result<(u8, usize), usize> {
+        match input.first() {
+            Some(b) if *b == self.expected => Ok((self.expected, 1)),
+            _ => Err(0),
+        }
     }
 }
 
@@ -45,7 +43,10 @@ fn match_byte(input: &[u8], expected: u8) -> Result<(u8, usize), usize>
 /// assert_eq!(version.parse(&[0x01, 0xff]), Ok((0x01, 1)));
 /// assert_eq!(version.parse(&[0xff, 0x01]), Err(0));
 /// ```
-pub fn byte(expected: u8) -> Byte {
+#[total]
+pub fn byte(expected: u8) -> Byte
+    ensures { result.expected ≡ expected }
+{
     Byte { expected }
 }
 
