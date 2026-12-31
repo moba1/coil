@@ -1,0 +1,4 @@
+mod Primitive where
+
+pub mod Binary
+pub from Rattle.coil.crate.invariants.Primitive.Binary use primitive-binary-bytes-match_bytes
