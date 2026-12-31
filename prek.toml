@@ -9,10 +9,10 @@ entry = "mise exec -- markdownlint-cli2"
 types = ["markdown"]
 
 [[repos.hooks]]
-id = "actionlint"
+id = "arbitre"
 name = "Lint GitHub Actions workflows"
 language = "system"
-entry = "mise exec -- actionlint"
+entry = "mise exec -- arbitre"
 files = '^\.github/workflows/.*\.ya?ml$'
 
 [[repos.hooks]]

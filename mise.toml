@@ -1,7 +1,7 @@
 [tools]
 node = "24.24.0"
 markdownlint-cli2 = "0.25.0"
-actionlint = "1.7.12"
+arbitre = "3.2.0"
 prek = "0.6.2"
 
 [tools."github:ohernandezdev/rattlekit"]
