@@ -40,31 +40,39 @@ commit.
 
 ## Contribution terms
 
-Before submitting a pull request, read these terms and check the box in
-the pull request template to confirm your agreement.
+By submitting a contribution to coil, you agree to the following terms.
 
-- You have the right to submit your contribution under these terms and
-  have obtained any necessary permissions, including from your employer.
-- You license your work under both the [MIT License](LICENSE-MIT) and the
-  [Apache License, Version 2.0](LICENSE-APACHE). Recipients may choose either
-  license. You retain any copyright you hold in your work.
-- If you include third-party material, identify its source and license in
-  the pull request, preserve required notices and confirm that its terms
-  allow its inclusion in coil under this licensing arrangement.
-- Where applicable law permits, you agree not to assert your moral rights
-  in your work against coil maintainers, contributors or users. This
-  commitment applies only to the extent necessary for them to exercise
-  the rights granted under either license.
+### Right to contribute
 
-Recipients may move your work to another repository, incorporate it into
-another project and redistribute it, with or without changes. They must
-follow the terms of the license they choose, including any requirements
-to preserve notices. These contribution terms grant no additional right
-to relicense your work.
+You have the right to submit your contribution and have obtained
+any necessary permissions, including from your employer.
 
-The project may move to a new repository or change maintainers, including
-when an organization takes over from an individual. Such changes do not
-affect your copyright or the licenses you have granted for your contributions.
+### Licensing
+
+You license your contribution under both the [MIT License](LICENSE-MIT)
+and the [Apache License, Version 2.0](LICENSE-APACHE).
+Recipients may choose either license.
+
+You retain any copyright you hold in your contribution.
+
+### Third-party material
+
+If your contribution includes third-party material, identify its
+source and license, preserve required notices and ensure that its
+terms permit inclusion in coil.
+
+### Moral rights
+
+To the extent permitted by applicable law, you agree not to assert
+your moral rights in your contribution against maintainers,
+contributors or users of coil, but only to the extent necessary
+for them to exercise the rights granted under either license.
+
+### Project continuity
+
+The project may change its name, repository, maintainers or
+governing organization. These changes do not affect your copyright
+or the licenses you have granted for your contributions.
 
 ## Organizing the code
 
