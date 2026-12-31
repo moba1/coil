@@ -1,0 +1,24 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.coil.crate.given use primitive-binary-bytes-match_bytes-given
+from Prim.Native.Nat use ℕ, ◌<◌, ◌-◌, ◌≤◌
+from native.List use length, get_elem?
+from std.Path use ◌≡◌
+
+abbrev pub primitive-binary-bytes-match_bytes {𝓁} : primitive-binary-bytes-match_bytes-given {𝓁, _}
+primitive-binary-bytes-match_bytes = record {
+  -- The current index i does not exceed the length of either sequence.
+  --   0 ≤ i ≤ min(len(input), len(expected))
+  -- For every integer j such that 0 ≤ j < i, input[j] equals expected[j].
+  --   ∀ j, 0 ≤ j < i ⇒ input[j] = expected[j]
+  loop-i = λ now. (now.i ≤ length now.expected.now) × (now.i ≤ length now.input.now)
+    × ((j : ℕ) → j < now.i → get_elem? now.input.now j ≡ get_elem? now.expected.now j);
+
+  -- M(i) is the number of bytes in expected that remain to be matched
+  -- after the first i bytes have matched.
+  --   M(i) = len(expected) − i ≥ 0
+  -- Each iteration that continues decreases M by one.
+  --   M(i + 1) = M(i) − 1  when i < len(expected)
+  loop-i-measure = λ now. length now.expected - now.i;
+}
