@@ -2,6 +2,8 @@
 
 use crate::Parser;
 
+ghost { from native.List use get_elem? };
+
 /// A binary prefix parser built by [`bytes`]. The parser borrows its pattern
 /// for `'a`. The matched slice borrows from the input.
 pub struct Bytes<'a> {
@@ -12,11 +14,41 @@ impl<'i> Parser<&'i [u8]> for Bytes<'_> {
     type Output = &'i [u8];
 
     fn parse(&self, input: &'i [u8]) -> Result<(Self::Output, usize), usize> {
-        for i in 0..self.expected.len() {
-            if input.get(i) != Some(&self.expected[i]) { return Err(i); }
-        }
-        Ok((&input[..self.expected.len()], self.expected.len()))
+        match_bytes(input, self.expected)
     }
+}
+
+#[total]
+fn match_bytes<'i>(input: &'i [u8], expected: &[u8]) -> Result<(&'i [u8], usize), usize>
+    // If all n bytes of the pattern match, return the input prefix and consume n bytes.
+    //   n = len(expected)
+    //   n ≤ len(input) ∧ (∀ j, 0 ≤ j < n ⇒ input[j] = expected[j])
+    //     ⇒ result = Ok((input[0..n], n))
+    ensures success {
+        let n = length expected.now in
+        n ≤ length input.now →
+        ((j : ℕ) → j < n → get_elem? input.now j ≡ get_elem? expected.now j) →
+        (p : _) × (result ≡ Ok (p, n)) × (p.now ≡ take n input.now)
+    }
+    // If the first i bytes match but the input ends or differs at i, report that offset.
+    //   0 ≤ i < len(expected) ∧ i ≤ len(input)
+    //     ∧ (∀ j, 0 ≤ j < i ⇒ input[j] = expected[j])
+    //     ∧ (i < len(input) ⇒ input[i] ≠ expected[i])
+    //     ⇒ result = Err(i)
+    ensures failure {
+        (i : ℕ) → i < length expected.now → i ≤ length input.now →
+        ((j : ℕ) → j < i → get_elem? input.now j ≡ get_elem? expected.now j) →
+        (i < length input.now → ¬ (get_elem? input.now i ≡ get_elem? expected.now i)) →
+        result ≡ Err i
+    }
+{
+    let mut i = 0;
+    while i < expected.len() {
+        if i == input.len() { return Err(i); }
+        if input[i] != expected[i] { return Err(i); }
+        i += 1;
+    }
+    Ok((&input[..i], i))
 }
 
 /// Build a [`Bytes`] parser for a fixed binary prefix.
