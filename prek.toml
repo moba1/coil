@@ -35,5 +35,5 @@ id = "test-library"
 name = "Prove and test the library"
 language = "system"
 entry = "mise exec -- hiss test -j 1"
-files = '^(src/.*\.rt|Hiss\.toml)$'
+files = '^(src/.*\.rt|(?:proofs|specs)/.*\.antt|Hiss\.toml)$'
 pass_filenames = false
