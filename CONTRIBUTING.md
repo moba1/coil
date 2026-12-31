@@ -22,6 +22,11 @@ Run `mise exec -- prek run --all-files` to run the full CI suite locally.
 To check staged files automatically on commit, run
 `mise exec -- prek install` once. Installing the Git hook is optional.
 
+The library hook runs `mise exec -- hiss test -j 1` to check proofs before
+running the tests. One job at a time limits peak memory use. For a faster
+local build, run `mise exec -- hiss build --unproved`. To run the library
+tests without checking proofs, use `mise exec -- hiss test --unproved`.
+
 The [root configuration](prek.toml) covers shared checks and library tests.
 Each example defines its own hooks. Run `mise exec -- prek list` to see
 which checks apply to each project.

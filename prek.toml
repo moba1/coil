@@ -32,8 +32,8 @@ pass_filenames = false
 
 [[repos.hooks]]
 id = "test-library"
-name = "Test the library"
+name = "Prove and test the library"
 language = "system"
-entry = "mise exec -- hiss test --unproved"
+entry = "mise exec -- hiss test -j 1"
 files = '^(src/.*\.rt|Hiss\.toml)$'
 pass_filenames = false
