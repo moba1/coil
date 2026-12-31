@@ -1,6 +1,9 @@
 //! Recognize literal UTF-8 prefixes, including multibyte keywords.
 
 use crate::Parser;
+use crate::primitive::binary::match_bytes;
+
+ghost { from native.List use get_elem? };
 
 /// A UTF-8 prefix parser built by [`string`]. It borrows its pattern and returns a
 /// slice of the input.
@@ -12,11 +15,50 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
     type Output = &'i str;
 
     fn parse(&self, input: &'i str) -> Result<(Self::Output, usize), usize> {
-        let mut actual = input.chars();
-        for (offset, expected) in self.expected.char_indices() {
-            if actual.next() != Some(expected) { return Err(offset); }
-        }
-        Ok((&input[..self.expected.len()], self.expected.len()))
+        match_string(input, self.expected)
+    }
+}
+
+#[total]
+fn match_string<'i>(input: &'i str, expected: &str) -> Result<(&'i str, usize), usize>
+    // If the first n bytes match the pattern and end at a scalar boundary,
+    // return that prefix and its byte length.
+    //   n = len(expected)
+    //   boundary(input, n) ∧ input[0..n] = expected ⇒ result = Ok((input[0..n], n))
+    ensures success {
+        let n = length expected.now in
+        specs.IsBoundary input.now n →
+        ((j : ℕ) → j < n → get_elem? input.now j ≡ get_elem? expected.now j) →
+        (p : _) × (result ≡ Ok (p, n)) × (p.now ≡ take n input.now)
+    }
+    // Let i be the first differing byte, or the input length if it ends early.
+    // Report the last scalar boundary at or before i, even when two different
+    // scalars share leading bytes. At the end of the input this gives i itself.
+    //   k = max { j | 0 ≤ j ≤ i ∧ boundary(input, j) }
+    //   i < len(expected) ∧ i ≤ len(input) ∧ input[0..i] = expected[0..i]
+    //     ∧ (i < len(input) ⇒ input[i] ≠ expected[i]) ⇒ result = Err(k)
+    ensures failure {
+        (i : ℕ) → i < length expected.now → i ≤ length input.now →
+        ((j : ℕ) → j < i → get_elem? input.now j ≡ get_elem? expected.now j) →
+        (i < length input.now → ¬ (get_elem? input.now i ≡ get_elem? expected.now i)) →
+        (k : ℕ) × (result ≡ Err k) × (k ≤ i) × specs.IsBoundary input.now k
+            × ((j : ℕ) → j ≤ i → specs.IsBoundary input.now j → j ≤ k)
+    }
+    // Every reported offset is safe to use when slicing the input.
+    //   result ∈ { Ok((prefix, i)), Err(i) } ⇒ boundary(input, i)
+    ensures boundary {
+        elim result [
+            | Ok p ↦ specs.IsBoundary input.now p.1
+            | Err i ↦ specs.IsBoundary input.now i
+        ]
+    }
+{
+    match match_bytes(input.as_bytes(), expected.as_bytes()) {
+        Ok((_, n)) => match input.split_at_checked(n) {
+            Some((prefix, _)) => Ok((prefix, n)),
+            None => Err(input.floor_char_boundary(n)),
+        },
+        Err(i) => Err(input.floor_char_boundary(i)),
     }
 }
 
