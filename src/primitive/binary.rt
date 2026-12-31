@@ -5,4 +5,5 @@ mod byte;
 mod bytes;
 
 pub use byte::{byte, Byte};
+pub(super) use bytes::match_bytes;
 pub use bytes::{bytes, Bytes};
