@@ -17,6 +17,31 @@ Import [`Parser`](../src/parser.rt) to use the methods below. All parsers
 in a chain must accept the same input type. Keep the input alive while
 using slices returned by `bytes` or `string`.
 
+## Count matches and bytes in UTF-8 text
+
+A Rattle `char` is one Unicode scalar value. In `"e\u{301}"`, the letter and
+the combining acute accent form one grapheme cluster, but `chars()` yields
+two values. A parser can stop between them. Neither `char` nor `string`
+normalizes the input, so the single scalar `'é'` does not match this spelling.
+
+```rust
+use coil::{char, string, Parser};
+
+let input = "e\u{301}e\u{301}!";
+assert_eq!(char('e').parse(input), Ok(('e', 1)));
+assert_eq!(char('é').parse(input), Err(0));
+
+let (matches, used) = string("e\u{301}").repeat(2).parse(input).unwrap();
+assert_eq!(matches.len(), 2);
+assert_eq!(used, 6);
+assert_eq!(&input[used..], "!");
+```
+
+Each match consumes one byte for `e` and two for the accent. The two matches
+span four scalars and six bytes. Use the byte count to slice the input.
+On failure, the byte offset points to the start of the first differing
+scalar or to the end of the input.
+
 ## Read a header and keep the payload
 
 Suppose a packet begins with a two-byte signature and a one-byte flag.

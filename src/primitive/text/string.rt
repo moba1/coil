@@ -28,7 +28,10 @@ impl<'i> Parser<&'i str> for StringLiteral<'_> {
 ///
 /// # Mismatches
 ///
-/// The offset points to the first differing scalar or the end of a truncated input.
+/// The error offset is the byte index of the first differing scalar, as in
+/// `str::char_indices`, or `input.len()` if the input ends early. For example,
+/// matching `"é"` against `"ê"` fails at byte zero even though the first UTF-8
+/// byte is the same.
 /// Matching is case-sensitive and preserves the original Unicode sequence.
 /// The two spellings of the accented letter below differ after `"caf"`.
 ///

@@ -25,6 +25,14 @@
 //! - [`Parser::repeat`] collects nonempty matches in a vector.
 //! - [`Parser::map`] converts a successful value.
 //!
+//! # Text and counting
+//!
+//! A Rattle `char` represents one Unicode scalar value. A grapheme cluster can
+//! contain several scalars. Both text parsers match scalars exactly, without
+//! normalization. A match may end inside a grapheme cluster.
+//! [`Parser::repeat`] counts nonempty matches, even when one match spans
+//! several scalars.
+//!
 //! # Offsets and full matches
 //!
 //! All positions are byte offsets into the input passed to `parse`. A successful
