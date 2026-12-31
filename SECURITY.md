@@ -1,6 +1,9 @@
 # Security
 
-Coil is experimental. The current build skips formal verification.
+Coil is experimental. CI checks Rattle proofs for the library and its test
+harnesses. These proofs do not establish that each parser recognizes the
+intended inputs or reports the correct error offset. The examples and the
+README quick start skip proof checks.
 Do not rely on coil for security decisions or use it to process untrusted
 input in production.
 
