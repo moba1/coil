@@ -1,1 +1,2 @@
 pub from Rattle.core.specs.Sequences.Slice use HasAt
+pub use Rattle.core.specs.Text.Utf8 as utf8
