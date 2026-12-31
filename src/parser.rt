@@ -4,6 +4,8 @@
 use crate::combinator::{Map, Or, Repeat, Then};
 use crate::input::Input;
 
+ghost { from RattleGenerated.Logic.Types.Values use TupleOf };
+
 /// Match a prefix of `I` and compose reusable parsers.
 ///
 /// Import this trait to call `parse` and chain combinators. Every parser in a
@@ -40,6 +42,11 @@ pub trait Parser<I: Input> {
     /// The value produced by a match. It may borrow from the input.
     type Output;
 
+    /// Describe the relationship between this parser, its input and the result.
+    /// The default imposes no functional postcondition on custom parsers.
+    ghost parse_gives: { Self → I → Result (TupleOf [ Self-Output, ℕ ]) ℕ → Type 0 }
+        = { λ _ _ _. ⊤ };
+
     /// Match once at the beginning of `input`.
     ///
     /// `Ok((value, used))` contains the parsed value and number of bytes consumed.
@@ -64,7 +71,8 @@ pub trait Parser<I: Input> {
     /// assert_eq!(&input[used..], " /");
     /// assert_eq!(method.parse("GE"), Err(2));
     /// ```
-    fn parse(&self, input: I) -> Result<(Self::Output, usize), usize>;
+    fn parse(&self, input: I) -> Result<(Self::Output, usize), usize>
+        ensures gives { parse_gives self.now input result };
 
     /// Build a [`Then`] that runs `next` immediately after this parser.
     ///
