@@ -8,5 +8,5 @@
 
 ## Contribution terms
 
-- [ ] I agree to the
-  [contribution terms](https://github.com/moba1/coil/blob/main/CONTRIBUTING.md#contribution-terms).
+By submitting this pull request, you agree to the
+[contribution terms v1](https://github.com/moba1/coil/blob/8c290157f17e65f6b70058cfdc83ab6778c27d0f/CONTRIBUTING.md#contribution-terms).
