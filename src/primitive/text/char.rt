@@ -21,7 +21,9 @@ impl<'i> Parser<&'i str> for Char {
 
 /// Build a [`Char`] parser that matches one Unicode scalar at the start of a string.
 ///
-/// Use `char` for delimiters or single-character operators. The consumed length is the UTF-8 width,
+/// Use `char` for delimiters or operators represented by one Rattle `char`.
+/// The parser compares the first value from `input.chars()` with `expected`
+/// and consumes `expected.len_utf8()` bytes on success. The UTF-8 width ranges
 /// from one to four bytes. A combining mark can remain after the matched scalar, even
 /// when the two display as one character. Empty input and a different first scalar
 /// both yield `Err(0)`.
