@@ -11,11 +11,29 @@ impl<'i> Parser<&'i str> for Char {
     type Output = char;
 
     fn parse(&self, input: &'i str) -> Result<(char, usize), usize> {
-        if input.chars().next() == Some(self.expected) {
-            Ok((self.expected, self.expected.len_utf8()))
-        } else {
-            Err(0)
-        }
+        match_char(input, self.expected)
+    }
+}
+
+#[total]
+fn match_char(input: &str, expected: char) -> Result<(char, usize), usize>
+    // If the first scalar matches, consume exactly its UTF-8 encoding.
+    //   first(input) = Some(expected) ⇒ result = Ok((expected, len(utf8(expected))))
+    ensures success {
+        (rest : List ℕ) → specs.utf8.IsFirst input.now expected rest →
+        result ≡ Ok (expected, length (specs.utf8.encode expected))
+    }
+    // Empty input or a different first scalar causes failure at byte zero.
+    //   first(input) ≠ Some(expected) ⇒ result = Err(0)
+    ensures failure {
+        ((rest : List ℕ) → ¬ (specs.utf8.IsFirst input.now expected rest)) →
+        result ≡ Err 0
+    }
+{
+    if input.starts_with(expected) {
+        Ok((expected, expected.len_utf8()))
+    } else {
+        Err(0)
     }
 }
 
