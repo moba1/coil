@@ -17,7 +17,11 @@ impl<'i> Parser<&'i [u8]> for Byte {
 
 #[total]
 fn match_byte(input: &[u8], expected: u8) -> Result<(u8, usize), usize>
+    // A matching first byte returns the expected value and consumes one byte.
+    //   len(input) > 0 ∧ input[0] = expected ⇒ result = Ok((expected, 1))
     ensures { specs.HasAt input.now 0 expected → result ≡ Ok (expected, 1) }
+    // Empty input or a different first byte causes failure at offset zero.
+    //   len(input) = 0 ∨ (len(input) > 0 ∧ input[0] ≠ expected) ⇒ result = Err(0)
     ensures { ¬ specs.HasAt input.now 0 expected → result ≡ Err 0 }
 {
     match input.first() {
